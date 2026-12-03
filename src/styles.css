@@ -406,3 +406,20 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent);
 .tile-bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .tile-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
 .home .links { margin-top: 20px; gap: 6px; }
+
+/* Piano dropped out: reconnect where you are. */
+.reconnect { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; font-weight: 600; color: var(--late); flex: none; }
+.reconnect[hidden] { display: none; }
+.reconnect .ps-dot { background: var(--late); }
+.reconnect .btn { min-height: 40px; }
+.reconnect.floating {
+  position: fixed; z-index: 30; left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom));
+  padding: 6px 6px 6px 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+/* Home has its own piano line, and the exercise screen its own button in the bottom bar. */
+body:has(.home) .reconnect.floating, body:has(.ex) .reconnect.floating { display: none; }
+
+.pieces.mine:empty { display: none; }
+.import-msg:empty { display: none; }
+.import-msg { font-weight: 600; }
+.import-msg[data-tone="bad"] { color: var(--bad); }

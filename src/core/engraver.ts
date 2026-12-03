@@ -454,7 +454,9 @@ export class ScoreRenderer {
         if (!list.length) continue;
         const voices = [...new Set(list.map((c) => c.voice))];
         for (const v of voices) {
+          const voiceDir = voices.length > 1 ? (v === Math.min(...voices) ? 1 : -1) : 0;
           drawStream(ctx, list.filter((c) => c.voice === v), {
+            voiceDir,
             st, SP, staffTop, staffBottom, bottomIdx, yIdx: yIdxFor(st), midIdx: bottomIdx[st] + 8,
             acc, fingers: s.fingers !== false, beamUnit, barStart: m.startBeat, holdFlags: s.holdFlags, ghosts: s.ghosts
           });
@@ -468,7 +470,10 @@ export class ScoreRenderer {
           if (!n.tieStart || !n.tieTarget || n.grace) continue;
           const st = c.staff;
           const yIdx = yIdxFor(st);
-          const dir = avgUp(c, bottomIdx[st] + 8) ? 1 : -1;
+          const multi = measureClusters[j].some((o) => o.staff === st && o.voice !== c.voice);
+          // One voice: the tie curves away from the stem. Two: the upper voice's above, the lower's below.
+          const top = c.voice === Math.min(...measureClusters[j].filter((o) => o.staff === st).map((o) => o.voice));
+          const dir = multi ? (top ? -1 : 1) : avgUp(c, bottomIdx[st] + 8) ? 1 : -1;
           const headW = gbox('noteheadBlack', 4 * SP).w;
           const x1 = c.x + headW * 0.72;
           const y1 = yIdx(idxOf(n)) + dir * 0.9 * SP;
@@ -663,6 +668,12 @@ function buildClusters(m: Measure, xOf: (b: number) => number, t: number, lookah
   return out;
 }
 
+/** Two voices on a staff: the first stems up, the others down. Else by position. */
+function stemUp(c: Cluster, e: StreamEnv): boolean {
+  if (e.voiceDir) return e.voiceDir > 0;
+  return avgUp(c, e.midIdx);
+}
+
 function avgUp(c: Cluster, midIdx: number): boolean {
   let a = 0;
   for (const n of c.members) a += idxOf(n);
@@ -682,6 +693,8 @@ interface StreamEnv {
   fingers: boolean;
   holdFlags?: ReadonlyMap<NoteItem, HoldFlag>;
   ghosts?: ReadonlyMap<NoteItem, number>;
+  /** Forced stem direction (several voices on the staff): 1 up, -1 down. */
+  voiceDir?: number;
   /** Beams group notes within this many beats from the bar start (1, or 1.5 in 6/8). */
   beamUnit: number;
   barStart: number;
@@ -751,7 +764,7 @@ function drawStream(ctx: CanvasRenderingContext2D, list: Cluster[], e: StreamEnv
       }
       if (e.fingers && n.finger && !c.grace) {
         // Opposite the stem, close to the note head; whole notes: right hand above, left hand below.
-        const up = avgUp(c, e.midIdx);
+        const up = stemUp(c, e);
         const above = c.base < 4 ? !up : st === 0;
         const fy = y + (above ? -1.75 : 1.75) * SP;
         ctx.save();
@@ -768,7 +781,7 @@ function drawStream(ctx: CanvasRenderingContext2D, list: Cluster[], e: StreamEnv
     }
 
     if (c.base < 4 && !inBeam.has(c)) {
-      const up = avgUp(c, e.midIdx);
+      const up = stemUp(c, e);
       const sx = up ? c.x + headW - 0.8 : c.x + 0.8;
       const yAvg = avgY(c, yIdx);
       const tip = up ? yAvg - 3.3 * SP : yAvg + 3.3 * SP;
@@ -798,7 +811,7 @@ function drawStream(ctx: CanvasRenderingContext2D, list: Cluster[], e: StreamEnv
     if (c.rest) continue;
     // A whole note has no stem: the hold gets a stem-like stroke of its own.
     if (c.base >= 4 && holdOf(c, e)) {
-      const up = avgUp(c, e.midIdx);
+      const up = stemUp(c, e);
       const sx = up ? c.x + headW + 0.1 * SP : c.x - 0.1 * SP;
       const yAvg = avgY(c, yIdx);
       stemStyle(ctx, c, e, clusterColor(c, st));
@@ -889,9 +902,9 @@ function avgY(c: Cluster, yIdx: (i: number) => number): number {
 }
 
 function drawBeamGroup(ctx: CanvasRenderingContext2D, group: Cluster[], e: StreamEnv): void {
-  const { SP, yIdx, midIdx, st } = e;
+  const { SP, yIdx, st } = e;
   const headW = gbox('noteheadBlack', 4 * SP).w;
-  const up = avgUp(group[0], midIdx);
+  const up = stemUp(group[0], e);
   const stemXs = group.map((c) => (up ? c.x + headW - 0.8 : c.x + 0.8));
   const tips = group.map((c) => {
     const y = avgY(c, yIdx);

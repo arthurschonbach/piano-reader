@@ -9,7 +9,7 @@ import { buildTargets, RhythmSession, summarizeRhythm, WINDOWS, type RhythmSumma
 import { mountKeyboard } from '../input/keyboard';
 import type { NoteAttempt, SessionMetrics } from '../progress/store';
 import type { App } from './app';
-import { button, h, keepAwake, percent, themeButton } from './dom';
+import { button, h, keepAwake, percent, reconnectButton, themeButton } from './dom';
 
 export const nameOf = (midi: number): string => noteName(spellOfMidi(midi));
 
@@ -225,7 +225,8 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
   restartBtn.setAttribute('aria-label', 'Recommencer');
   restartBtn.title = 'Recommencer';
   const back = button('Retour', 'btn back', cfg.onExit);
-  tools.append(feedback, restartBtn, back);
+  // The piano dropped out? Reconnect right here, the run and the session stay.
+  tools.append(reconnectButton(app), feedback, restartBtn, back);
   const kbdSlot = h('div', 'kbd-slot');
   // The intro/results card covers only the score area, so the toolbar
   // (with Retour) and the on-screen keys stay usable underneath.

@@ -28,6 +28,8 @@ export interface Piece {
   tips: string[];
   rh: string;
   lh: string;
+  /** A piece imported from a MusicXML file: its score, instead of rh/lh text. */
+  imported?: { staves: 1 | 2; clefs: string[]; measures: Measure[]; file: string; added: string };
 }
 
 const C_BOTH = 'Position de C aux deux mains : pouce droit sur le C central (C4), auriculaire gauche sur le C3, une octave plus bas.';
@@ -494,6 +496,7 @@ export type PieceHands = 'rh' | 'lh' | 'both';
 
 /** Build a score for one hand or both. One hand alone gets its own single staff. */
 export function pieceScore(p: Piece, hands: PieceHands): Score {
+  if (p.imported) return importedScore(p, hands);
   const rh = parseHand(p.rh);
   const lh = parseHand(p.lh);
   const grand = hands === 'both';
@@ -542,12 +545,63 @@ export function pieceScore(p: Piece, hands: PieceHands): Score {
   return score;
 }
 
-export function pieceById(id: string): Piece | undefined {
-  return PIECES.find((p) => p.id === id);
+/**
+ * An imported piece for one hand or both. A one-staff file has only one hand:
+ * every stage plays that staff.
+ */
+function importedScore(p: Piece, hands: PieceHands): Score {
+  const src = p.imported!;
+  const two = src.staves === 2;
+  const keep = (staff: number) => !two || hands === 'both' || (hands === 'rh' ? staff === 0 : staff === 1);
+  const grand = two && hands === 'both';
+  const measures: Measure[] = src.measures.map((m) => ({
+    ...m,
+    notes: m.notes.filter((n) => keep(n.staff)).map((n) => ({ ...n, staff: grand ? n.staff : 0, tieTarget: null }))
+  }));
+  const clefs = grand ? src.clefs : [two ? src.clefs[hands === 'lh' ? 1 : 0] ?? 'G' : src.clefs[0] ?? 'G'];
+  const score: Score = { title: p.title, bpm: p.bpm, measures, infinite: false, staves: grand ? 2 : 1, clefs };
+  computeTies(score);
+  return score;
 }
+
+/** Pieces imported by the user, kept in memory once loaded from storage. */
+let IMPORTED: Piece[] = [];
+
+export function setImportedPieces(list: Piece[]): void {
+  IMPORTED = list;
+}
+
+export function importedPieces(): Piece[] {
+  return IMPORTED;
+}
+
+/** The library and the user's own pieces. */
+export function allPieces(): Piece[] {
+  return [...PIECES, ...IMPORTED];
+}
+
+export function pieceById(id: string): Piece | undefined {
+  return allPieces().find((p) => p.id === id);
+}
+
+const n16 = (ns: { base: number }[]) => ns.some((n) => n.base <= 0.25);
 
 /** What makes a piece harder, as short labels for the library. */
 export function pieceTags(p: Piece): string[] {
+  if (p.imported) {
+    const ns = p.imported.measures.flatMap((m) => m.notes).filter((n) => !n.rest);
+    const out: string[] = [];
+    if (p.keyFifths > 0) out.push(`${p.keyFifths} dièse${p.keyFifths > 1 ? 's' : ''}`);
+    if (p.keyFifths < 0) out.push(`${-p.keyFifths} bémol${p.keyFifths < -1 ? 's' : ''}`);
+    if (p.time && p.time[0] !== 4) out.push(`${p.time[0]}/${p.time[1]}`);
+    if (p.pickup) out.push('levée');
+    if (ns.some((n) => n.base <= 0.5)) out.push(n16(ns) ? 'doubles croches' : 'croches');
+    if (ns.some((n) => n.dots)) out.push('notes pointées');
+    if (ns.some((n) => n.chord)) out.push('accords');
+    if (ns.some((n) => n.tieStart)) out.push('liaisons');
+    if (p.imported.staves === 1) out.push('une seule portée');
+    return out;
+  }
   const toks = [...parseHand(p.rh), ...parseHand(p.lh)].flat();
   const tags: string[] = [];
   if (p.keyFifths > 0) tags.push(`${p.keyFifths} dièse${p.keyFifths > 1 ? 's' : ''}`);

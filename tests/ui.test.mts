@@ -25,6 +25,8 @@ const FAKE_MIDI = `
   const input = { id: 'fp10', name: 'FP-10', state: 'connected', onmidimessage: null };
   const access = { inputs: new Map([['fp10', input]]), onstatechange: null };
   Object.defineProperty(Navigator.prototype, 'requestMIDIAccess', { value: () => Promise.resolve(access), configurable: true });
+  window.__fp10 = input;
+  window.__access = access;
   const q = navigator.permissions.query.bind(navigator.permissions);
   navigator.permissions.query = (d) => d.name === 'midi' ? Promise.resolve({ state: 'prompt' }) : q(d);
   window.__midi = (s, n, v) => input.onmidimessage && input.onmidimessage({ data: new Uint8Array([s, n, v]), timeStamp: performance.now() });
@@ -146,6 +148,18 @@ const startExercise = async (page: Page) => {
   await page.click('.tile.path');
   await page.waitForSelector('.lessons');
   ok((await page.textContent('.lesson.current .t')) === 'Jouer en rythme', 'path page: current lesson is the rhythm one');
+
+  // The piano drops out in the middle of a lesson: reconnect right there, without leaving.
+  await page.goto('http://localhost:5199/#/lecon/do-main-droite');
+  await page.waitForSelector('.ex');
+  ok(!(await page.isVisible('.tools .reconnect')), 'reconnect: hidden while the piano is there');
+  await page.evaluate(`(() => { window.__fp10.state = 'disconnected'; window.__access.onstatechange && window.__access.onstatechange(); })()`);
+  await page.waitForSelector('.tools .reconnect:not([hidden])');
+  ok((await page.textContent('.tools .reconnect'))!.includes('Piano déconnecté'), 'reconnect: offered in the exercise once the piano is gone');
+  await page.evaluate(`window.__fp10.state = 'connected'`);
+  await page.click('.tools .reconnect >> text=Reconnecter');
+  await page.waitForSelector('.tools .reconnect', { state: 'hidden' });
+  ok((await page.evaluate(`location.hash`)) === '#/lecon/do-main-droite', 'reconnect: back on the piano, still in the same exercise');
 
   // Rhythm lesson played in time.
   await page.goto('http://localhost:5199/#/lecon/en-rythme');
@@ -358,6 +372,34 @@ const startExercise = async (page: Page) => {
   const alive = await page.evaluate(() => new Promise((res) => { const t = performance.now(); setTimeout(() => res(performance.now() - t < 500), 50); }));
   ok(alive === true, 'bridge: the page does not freeze after connecting');
   ok(errors.length === 0, `bridge: no page errors (${errors.join(' | ')})`);
+  await page.close();
+}
+
+// ---------- My own pieces, imported from MusicXML ----------
+{
+  const { page, errors } = await newPage(FAKE_MIDI);
+  await page.goto('http://localhost:5199/#/bibliotheque');
+  await page.waitForSelector('.import-btn');
+  await page.setInputFiles('.subpage input[type=file]', 'tests/fixtures/repeat-test.musicxml');
+  await page.waitForFunction(() => location.hash.startsWith('#/morceau/perso-'));
+  ok((await page.textContent('h1.title')) === 'Essai d’import', 'import: title read from the file');
+  ok((await page.textContent('.sub'))!.includes('72 bpm'), 'import: tempo read from the file');
+  const stored = (await page.evaluate(`(() => {
+    const p = JSON.parse(localStorage.getItem('piano-reader:imports:v1'))[0];
+    return { bars: p.imported.measures.length, staves: p.imported.staves, top: p.imported.measures.map((m) => m.notes.filter((n) => n.staff === 0).map((n) => n.midi).join(' ')) };
+  })()`)) as { bars: number; staves: number; top: string[] };
+  ok(stored.staves === 2 && stored.bars === 5 && stored.top[3] === '79', `import: repeat written out with its 1st and 2nd endings (${JSON.stringify(stored)})`);
+  await page.locator('.pstage').nth(2).locator('.btn').click();
+  await page.waitForSelector('.intro');
+  await startExercise(page);
+  const first = (await page.getAttribute('.ex', 'data-expected'))!.split(',').map(Number).sort((a, b) => a - b).join(',');
+  ok(first === '48,55,72', `import: both hands, the chord and the melody note together (${first})`);
+  await page.goto('http://localhost:5199/#/bibliotheque');
+  ok((await page.locator('.pieces.mine .piece').count()) === 1, 'import: listed under my pieces');
+  await page.setInputFiles('.subpage input[type=file]', { name: 'bad.xml', mimeType: 'text/xml', buffer: Buffer.from('<html>nope</html>') });
+  await page.waitForSelector('.import-msg[data-tone="bad"]');
+  ok(true, `import: a non-score file is refused with a message (${await page.textContent('.import-msg')})`);
+  ok(errors.length === 0, `import: no page errors (${errors.join(' | ')})`);
   await page.close();
 }
 

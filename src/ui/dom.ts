@@ -126,3 +126,36 @@ export function topBar(app: App, title: string, onBack: () => void, extra?: HTML
   else bar.append(navDock(themeButton(app), back));
   return bar;
 }
+
+/**
+ * "Piano déconnecté · Reconnecter": shows itself whenever the browser has MIDI
+ * but no piano is connected, so a dropped connection is fixed on the spot,
+ * without leaving the exercise (or the day's session).
+ */
+export function reconnectButton(app: App, cls = ''): HTMLElement {
+  const el = h('div', `reconnect ${cls}`);
+  const floating = cls.includes('floating');
+  el.setAttribute('role', 'status');
+  const text = h('span', 'rc-text');
+  const btn = button('Reconnecter', 'btn primary small', () => void app.midi.reconnect());
+  el.append(h('span', 'ps-dot'), text, btn);
+  let off: () => void = () => undefined;
+  const sync = () => {
+    if (el.dataset.mounted && !el.isConnected) return off();
+    if (el.isConnected) el.dataset.mounted = '1';
+    const s = app.midi.status;
+    // Floating (any screen): only once a piano was there and got lost.
+    const show = s.state !== 'unsupported' && !app.midi.connected && (!floating || app.midi.everConnected);
+    el.hidden = !show;
+    if (!show) return;
+    el.dataset.state = s.state;
+    const lost = app.midi.everConnected;
+    text.textContent = s.state === 'asking' ? 'Connexion au piano…' : s.state === 'denied' ? 'Accès MIDI refusé' : lost ? 'Piano déconnecté' : 'Piano non connecté';
+    btn.textContent = lost ? 'Reconnecter' : 'Connecter';
+    btn.hidden = s.state === 'asking';
+  };
+  sync();
+  off = app.midi.onChange(sync);
+  requestAnimationFrame(sync);
+  return el;
+}

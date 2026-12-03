@@ -5,12 +5,15 @@ import { drillById } from './curriculum/technique';
 import { renderTechnique } from './ui/technique';
 import { renderEar } from './ui/ear';
 import { createApp } from './ui/app';
+import { initImports } from './progress/imports';
+import { reconnectButton } from './ui/dom';
 import { renderHome, renderPath } from './ui/home';
 import { renderLibrary, renderPiece } from './ui/library';
 import { renderGlossary } from './ui/glossary';
 import { renderPieceLoop, renderPieceStage, renderPlacement, renderProgress, renderSession, renderSettings } from './ui/screens';
 
 const root = document.getElementById('app') as HTMLElement;
+initImports();
 const app = createApp();
 let cleanup: (() => void) | null = null;
 
@@ -58,4 +61,6 @@ function route(): void {
 
 window.addEventListener('hashchange', route);
 route();
+// Every other screen (ear training, warm-up…): the same button, floating bottom-left.
+document.body.append(reconnectButton(app, 'floating'));
 void app.midi.restore();

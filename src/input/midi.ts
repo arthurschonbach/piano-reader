@@ -43,6 +43,8 @@ function requestFn(): RequestMidi | null {
  */
 export class MidiManager {
   status: MidiStatus;
+  /** A piano was connected at some point since the page opened (so a drop is a drop). */
+  everConnected = false;
   private access: MidiAccessLike | null = null;
   private listeners = new Set<(s: MidiStatus) => void>();
 
@@ -97,6 +99,22 @@ export class MidiManager {
     }
   }
 
+  /**
+   * Start over with a fresh MIDI access: after a Bluetooth drop or the phone
+   * sleeping, the old access can stay deaf even once the piano is back.
+   */
+  async reconnect(): Promise<void> {
+    if (this.access) {
+      this.access.onstatechange = null;
+      this.access.inputs.forEach((port) => {
+        port.onmidimessage = null;
+      });
+      this.access = null;
+    }
+    this.bus.releaseAll(performance.now());
+    await this.request();
+  }
+
   private refresh(): void {
     if (!this.access) return;
     const devices: string[] = [];
@@ -109,6 +127,7 @@ export class MidiManager {
       };
     });
     if (!devices.length) this.bus.releaseAll(performance.now());
+    else this.everConnected = true;
     this.set({ state: 'ready', devices });
   }
 

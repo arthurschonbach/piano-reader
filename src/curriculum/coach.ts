@@ -3,7 +3,7 @@
  * what goes into today's session. Pure functions over progress.
  */
 import { LESSONS, MASTERY, lessonNotes, type Hand, type Lesson, type TouchReq } from './lessons';
-import { PIECES, PIECE_STAGES, type Piece } from './pieces';
+import { allPieces, PIECES, PIECE_STAGES, type Piece } from './pieces';
 import { DRILLS, type Drill } from './technique';
 import { dayKey, pieceDue, type Progress, type SessionMetrics } from '../progress/store';
 
@@ -105,15 +105,16 @@ export function sightReadingLesson(p: Progress): Lesson {
 export function currentPiece(p: Progress): Piece | null {
   const n = PIECE_STAGES.length;
   const learning = (pc: Piece) => (p.pieces[pc.id]?.stage ?? 0) < n;
-  const focus = PIECES.find((pc) => pc.id === p.focusPiece);
+  const focus = allPieces().find((pc) => pc.id === p.focusPiece);
   if (focus && learning(focus)) return focus;
-  const started = PIECES.find((pc) => learning(pc) && (p.pieces[pc.id]?.stage ?? 0) > 0);
+  const started = allPieces().find((pc) => learning(pc) && (p.pieces[pc.id]?.stage ?? 0) > 0);
   if (started) return started;
+  // Imported pieces are only learnt once chosen or started.
   return [...PIECES].sort((a, b) => a.level - b.level).find(learning) ?? null;
 }
 
 export function duePieces(p: Progress, now = Date.now()): Piece[] {
-  return PIECES.filter((pc) => pieceDue(p.pieces[pc.id], PIECE_STAGES.length, now));
+  return allPieces().filter((pc) => pieceDue(p.pieces[pc.id], PIECE_STAGES.length, now));
 }
 
 /** Drills whose lesson is done (or that need none), in book order. */

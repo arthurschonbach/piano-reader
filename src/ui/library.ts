@@ -2,7 +2,8 @@
 import { ScoreRenderer } from '../core/engraver';
 import type { Score } from '../core/model';
 import { currentPiece, duePieces } from '../curriculum/coach';
-import { PIECES, PIECE_STAGES, pieceById, pieceScore, pieceTags, type Piece } from '../curriculum/pieces';
+import { importedPieces, PIECES, PIECE_STAGES, pieceById, pieceScore, pieceTags, type Piece } from '../curriculum/pieces';
+import { deleteImport, importFile } from '../progress/imports';
 import type { App } from './app';
 import { button, h, topBar } from './dom';
 
@@ -33,7 +34,7 @@ export function pieceRow(app: App, pc: Piece): HTMLElement {
   const top = h('div', 't', pc.title);
   meta.append(top, h('div', 'd', pc.origin));
   const badges = h('div', 'badges');
-  badges.append(levelBadge(pc.level));
+  if (!pc.imported) badges.append(levelBadge(pc.level));
   for (const t of pieceTags(pc)) badges.append(h('span', 'tag', t));
   meta.append(badges);
   const st = status(app, pc) || (pc === cur ? 'Morceau en cours' : '');
@@ -50,6 +51,36 @@ export function renderLibrary(root: HTMLElement, app: App): () => void {
     h('h1', 'title', 'Bibliothèque'),
     h('p', 'sub', `${PIECES.length} morceaux libres de droits, du plus simple au plus avancé. Choisis ceux qui te plaisent : chacun s’apprend en ${PIECE_STAGES.length} étapes, puis revient en révision espacée.`)
   );
+  // --- The user's own pieces, from MusicXML files ---
+  page.append(h('h2', 'sect', 'Mes morceaux'));
+  const mine = h('ul', 'pieces mine');
+  for (const pc of importedPieces()) mine.append(pieceRow(app, pc));
+  const input = h('input');
+  input.type = 'file';
+  input.hidden = true;
+  const msg = h('p', 'import-msg');
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    msg.textContent = 'Lecture de la partition…';
+    msg.dataset.tone = '';
+    try {
+      const pc = await importFile(file);
+      app.go(`#/morceau/${pc.id}`);
+    } catch (e) {
+      msg.textContent = `Import impossible : ${e instanceof Error ? e.message : String(e)}`;
+      msg.dataset.tone = 'bad';
+    }
+  });
+  page.append(
+    mine,
+    button('📥 Importer une partition (MusicXML)', 'btn wide-btn import-btn', () => input.click()),
+    input,
+    msg,
+    h('p', 'hint', 'Fichiers .musicxml, .xml ou .mxl (export de MuseScore, IMSLP, musescore.com…). Une partie piano sur deux portées donne la main droite et la main gauche ; les reprises sont jouées en entier. Le morceau reste sur cet appareil.')
+  );
+  page.append(h('h2', 'sect', 'Bibliothèque'));
   const chips = h('div', 'chips');
   const list = h('ul', 'pieces');
   let filter = 0;
@@ -151,7 +182,7 @@ export function renderPiece(root: HTMLElement, app: App, id: string): () => void
   const page = h('div', 'page wide');
   page.append(h('h1', 'title', piece.title), h('p', 'sub', `${piece.origin} · tempo cible ${piece.bpm} bpm`));
   const badges = h('div', 'badges');
-  badges.append(levelBadge(piece.level));
+  if (!piece.imported) badges.append(levelBadge(piece.level));
   for (const t of pieceTags(piece)) badges.append(h('span', 'tag', t));
   page.append(badges);
 
@@ -168,6 +199,14 @@ export function renderPiece(root: HTMLElement, app: App, id: string): () => void
     }
   }
 
+  if (piece.imported) {
+    const del = button('Supprimer ce morceau', 'btn quiet small', () => {
+      if (!confirm(`Supprimer « ${piece.title} » de tes morceaux ?`)) return;
+      deleteImport(piece.id);
+      app.go('#/bibliotheque');
+    });
+    page.append(h('p', 'note', `Importé le ${piece.imported.added.split('-').reverse().join('/')} depuis ${piece.imported.file}. Tempo lu dans le fichier (${piece.bpm} bpm) : baisse-le au besoin au début de chaque étape.`), del);
+  }
   page.append(h('p', 'setup', `🖐 ${piece.setup}`));
   const tips = h('ul', 'tips');
   for (const t of piece.tips) tips.append(h('li', undefined, t));
