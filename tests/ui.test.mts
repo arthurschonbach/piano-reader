@@ -108,7 +108,7 @@ async function playWait(page: Page, opts: { wrongFirst?: boolean } = {}): Promis
 
 const startExercise = async (page: Page) => {
   await page.waitForSelector('.ex');
-  await page.click('.intro >> text=C’est parti');
+  await page.click('.intro .card-foot .btn.primary');
 };
 
 // ---------- Phone/iPad with the FP-10 ----------
@@ -116,7 +116,7 @@ const startExercise = async (page: Page) => {
   const { page, errors } = await newPage(FAKE_MIDI);
   await page.goto('http://localhost:5199/#/');
   await page.waitForSelector('.piano-status');
-  await page.click('text=Connecter le piano');
+  await page.click('text=Connect the piano');
   await page.waitForSelector('.piano-status[data-state="connected"]');
   ok((await page.textContent('.ps-text'))!.includes('FP-10'), 'FP-10 connected');
   ok(await page.isVisible('.hero'), 'first visit: level test offered');
@@ -131,39 +131,39 @@ const startExercise = async (page: Page) => {
   ok((await page.getAttribute('html', 'data-theme')) === after, 'theme remembered after reload');
   await page.click('.navdock .theme-toggle');
   // The fake permission is never "granted", so connect again after the reload.
-  await page.click('text=Connecter le piano');
+  await page.click('text=Connect the piano');
   await page.waitForSelector('.piano-status[data-state="connected"]');
 
   // Level test, all right: everything acquired, rhythm lesson becomes current.
-  await page.click('text=Faire le test de niveau');
+  await page.click('button:has-text("Take the level test")');
   await startExercise(page);
   await playWait(page);
   const res = await page.textContent('.results');
-  ok(!!res && res.includes('9') && res.includes('leçon 4'), 'level test: all blocks passed, path resumes at lesson 4');
-  await page.click('text=Voir ma séance du jour');
+  ok(!!res && res.includes('9') && res.includes('lesson 4'), 'level test: all blocks passed, path resumes at lesson 4');
+  await page.click('text=See today’s session');
   await page.waitForSelector('.tiles');
   ok(!(await page.isVisible('.hero')), 'welcome card gone');
-  ok((await page.textContent('.tile.path .tile-line'))!.includes('Jouer en rythme'), 'home: the path tile shows the rhythm lesson');
+  ok((await page.textContent('.tile.path .tile-line'))!.includes('Playing in time'), 'home: the path tile shows the rhythm lesson');
   const homeH = (await page.evaluate(`document.documentElement.scrollHeight`)) as number;
   ok(homeH < 1800 && (await page.locator('.home .lessons').count()) === 0, `home: no long list, the path has its own page (${homeH}px)`);
   await page.click('.tile.path');
   await page.waitForSelector('.lessons');
-  ok((await page.textContent('.lesson.current .t')) === 'Jouer en rythme', 'path page: current lesson is the rhythm one');
+  ok((await page.textContent('.lesson.current .t')) === 'Playing in time', 'path page: current lesson is the rhythm one');
 
   // The piano drops out in the middle of a lesson: reconnect right there, without leaving.
-  await page.goto('http://localhost:5199/#/lecon/do-main-droite');
+  await page.goto('http://localhost:5199/#/lesson/do-main-droite');
   await page.waitForSelector('.ex');
   ok(!(await page.isVisible('.tools .reconnect')), 'reconnect: hidden while the piano is there');
   await page.evaluate(`(() => { window.__fp10.state = 'disconnected'; window.__access.onstatechange && window.__access.onstatechange(); })()`);
   await page.waitForSelector('.tools .reconnect:not([hidden])');
-  ok((await page.textContent('.tools .reconnect'))!.includes('Piano déconnecté'), 'reconnect: offered in the exercise once the piano is gone');
+  ok((await page.textContent('.tools .reconnect'))!.includes('Piano disconnected'), 'reconnect: offered in the exercise once the piano is gone');
   await page.evaluate(`window.__fp10.state = 'connected'`);
-  await page.click('.tools .reconnect >> text=Reconnecter');
+  await page.click('.tools .reconnect >> text=Reconnect');
   await page.waitForSelector('.tools .reconnect', { state: 'hidden' });
-  ok((await page.evaluate(`location.hash`)) === '#/lecon/do-main-droite', 'reconnect: back on the piano, still in the same exercise');
+  ok((await page.evaluate(`location.hash`)) === '#/lesson/do-main-droite', 'reconnect: back on the piano, still in the same exercise');
 
   // Rhythm lesson played in time.
-  await page.goto('http://localhost:5199/#/lecon/en-rythme');
+  await page.goto('http://localhost:5199/#/lesson/en-rythme');
   await startExercise(page);
   await page.evaluate(() => (window as unknown as { __playInTime: () => void }).__playInTime());
   // The score is moved by a compositor animation, not redrawn each frame.
@@ -183,8 +183,8 @@ const startExercise = async (page: Page) => {
   ok(scroll.anims === 1 && scroll.moved > 20 && scroll.chunks >= 1 && scroll.chunks <= 6 && scroll.wide && scroll.sharp, `rhythm: score painted in a few sharp pieces, slid by animation (${JSON.stringify(scroll)})`);
   await page.waitForSelector('.results', { timeout: 60000 });
   const rr = await page.textContent('.results');
-  ok(!!rr && rr.includes('Séance validée'), `rhythm lesson validated when played in time (${rr?.slice(0, 80)})`);
-  ok(!!rr && rr.includes('notes tenues jusqu’au bout'), 'rhythm: held notes reported');
+  ok(!!rr && rr.includes('Run passed'), `rhythm lesson validated when played in time (${rr?.slice(0, 80)})`);
+  ok(!!rr && rr.includes('notes held to the end'), 'rhythm: held notes reported');
   const meter = (await page.evaluate(`(() => {
     const lanes = [...document.querySelectorAll('.stage .meter')];
     const dots = lanes.flatMap((m) => [...m.querySelectorAll('.meter-dot')].map((d) => d.className.replace('meter-dot ', '').replace(' last', '')));
@@ -194,19 +194,19 @@ const startExercise = async (page: Page) => {
   ok(meter.lanes === 1 && (await page.locator('.results .hands').count()) === 0, 'rhythm, one staff: one timing lane, no per-hand recap');
 
   // Piano and forte, played soft and loud where marked.
-  await page.goto('http://localhost:5199/#/lecon/piano-forte');
+  await page.goto('http://localhost:5199/#/lesson/piano-forte');
   await startExercise(page);
   await page.evaluate(() => (window as unknown as { __playInTime: () => void }).__playInTime());
   await page.waitForSelector('.results', { timeout: 60000 });
   const pf = await page.textContent('.results');
-  ok(!!pf && pf.includes('Séance validée') && pf.includes('+50') && pf.includes('100 %notes tenues'), `dynamics lesson validated with a clear contrast (${pf?.slice(0, 200)})`);
+  ok(!!pf && pf.includes('Run passed') && pf.includes('+50') && pf.includes('100%notes held'), `dynamics lesson validated with a clear contrast (${pf?.slice(0, 200)})`);
 
   // Reading ahead: a curtain hides the beat in front of the cursor.
-  await page.goto('http://localhost:5199/#/lecon/lire-en-avance');
+  await page.goto('http://localhost:5199/#/lesson/lire-en-avance');
   await page.waitForSelector('.ex');
   // The run's options sit on the intro card, before playing.
-  const label = await page.evaluate(`[...document.querySelectorAll('.ex-options .btn')].map((b) => b.textContent).find((t) => t.startsWith('Cache'))`);
-  ok(label === 'Cache : 1 temps', `look-ahead: curtain on by default (${label})`);
+  const label = await page.evaluate(`[...document.querySelectorAll('.ex-options .btn')].map((b) => b.textContent).find((t) => t.startsWith('Curtain'))`);
+  ok(label === 'Curtain: 1 beat', `look-ahead: curtain on by default (${label})`);
   await startExercise(page);
   await page.waitForTimeout(300);
   const curtain = (await page.evaluate(`(() => {
@@ -214,10 +214,10 @@ const startExercise = async (page: Page) => {
     return { beats: v.dataset.veil, mask: v.style.maskImage || v.style.webkitMaskImage || '' };
   })()`)) as { beats: string; mask: string };
   ok(curtain.beats === '1' && curtain.mask.includes('transparent'), `look-ahead: the veil hides the next beat (${JSON.stringify(curtain)})`);
-  await page.click('.tools .btn[aria-label="Recommencer"]');
-  await page.click('.ex-options .btn:has-text("Cache")'); // 2 beats: harder, still counted
+  await page.click('.tools .btn[aria-label="Restart"]');
+  await page.click('.ex-options .btn:has-text("Curtain")'); // 2 beats: harder, still counted
   ok(!(await page.isVisible('.assisted')), 'look-ahead: a bigger curtain keeps the session counted');
-  await page.click('.ex-options .btn:has-text("Cache")'); // off
+  await page.click('.ex-options .btn:has-text("Curtain")'); // off
   ok(await page.isVisible('.assisted'), 'look-ahead: removing the curtain marks the session as not counted');
   await startExercise(page);
   ok((await page.evaluate(`document.querySelector('.strip-view').dataset.veil`)) === '0', 'look-ahead: curtain removed');
@@ -230,10 +230,10 @@ const startExercise = async (page: Page) => {
   await page.evaluate(() => (window as unknown as { __playInTime: () => void }).__playInTime());
   await page.waitForSelector('.results', { timeout: 60000 });
   const tr = await page.textContent('.results');
-  ok(!!tr && tr.includes('Passage propre') && tr.includes('prochain essai à 54 bpm'), `technique: clean run raises the tempo (${tr?.slice(0, 200)})`);
+  ok(!!tr && tr.includes('Clean run') && tr.includes('next try at 54 bpm'), `technique: clean run raises the tempo (${tr?.slice(0, 200)})`);
 
   // Let go of long notes too early: told right away, line shown, and in the results.
-  await page.goto('http://localhost:5199/#/lecon/en-rythme');
+  await page.goto('http://localhost:5199/#/lesson/en-rythme');
   await startExercise(page);
   await page.evaluate(() => (window as unknown as { __playEarly: () => void }).__playEarly());
   await page.waitForFunction(() => Number((document.querySelector('.ex') as HTMLElement | null)?.dataset.short ?? 0) > 0, null, { timeout: 30000 });
@@ -241,20 +241,20 @@ const startExercise = async (page: Page) => {
   ok(!(await page.textContent('.tools .feedback'))?.trim(), 'rhythm: nothing to read while playing');
   await page.waitForSelector('.results', { timeout: 60000 });
   const er2 = await page.textContent('.results');
-  ok(!!er2 && er2.includes('Notes lâchées trop tôt'), `hold: early releases listed in the results (${er2?.slice(0, 300)})`);
+  ok(!!er2 && er2.includes('Notes let go too early'), `hold: early releases listed in the results (${er2?.slice(0, 300)})`);
 
   // Advanced rhythm: tied notes held across the barline, and 6/8, played in time.
   for (const id of ['liaisons', 'six-huit']) {
-    await page.goto(`http://localhost:5199/#/lecon/${id}`);
+    await page.goto(`http://localhost:5199/#/lesson/${id}`);
     await startExercise(page);
     await page.evaluate(() => (window as unknown as { __playInTime: () => void }).__playInTime());
     await page.waitForSelector('.results', { timeout: 60000 });
     const rt = await page.textContent('.results');
-    ok(!!rt && rt.includes('Séance validée') && rt.includes('100 %notes tenues'), `${id}: validated when played and held in time (${rt?.slice(0, 160)})`);
+    ok(!!rt && rt.includes('Run passed') && rt.includes('100%notes held'), `${id}: validated when played and held in time (${rt?.slice(0, 160)})`);
   }
 
   // Piece with mistakes in bar 3: the loop on bars 3-4 is offered and opens.
-  await page.goto('http://localhost:5199/#/morceau/hymne-joie/0');
+  await page.goto('http://localhost:5199/#/piece/hymne-joie/0');
   await startExercise(page);
   await page.evaluate(async () => {
     const w = window as unknown as { __midi: (s: number, n: number, v: number) => void };
@@ -271,93 +271,94 @@ const startExercise = async (page: Page) => {
     }
   });
   await page.waitForSelector('.results');
-  const loopBtn = page.locator('.results .btn', { hasText: 'Boucler les mesures 3–4' });
+  const loopBtn = page.locator('.results .btn', { hasText: 'Loop bars 3–4' });
   ok((await loopBtn.count()) === 1, `piece: loop on the bars that went wrong is offered (${(await page.textContent('.results'))?.slice(0, 160)})`);
   await loopBtn.click();
-  ok((await page.textContent('.card.intro h2')) === 'Boucle · mesures 3 à 4', 'piece: loop opens on those bars');
-  await page.goto('http://localhost:5199/#/morceau/hymne-joie');
-  ok((await page.locator('.btn', { hasText: 'Boucler les mesures 3–4' }).count()) === 1, 'piece page: pending loop shown');
+  ok((await page.textContent('.card.intro h2')) === 'Loop · bars 3 to 4', 'piece: loop opens on those bars');
+  await page.goto('http://localhost:5199/#/piece/hymne-joie');
+  ok((await page.locator('.btn', { hasText: 'Loop bars 3–4' }).count()) === 1, 'piece page: pending loop shown');
 
   // Ear training: eight phrases played back right first time move the level up.
-  await page.goto('http://localhost:5199/#/oreille');
-  await page.click('.ear button:has-text("Tester le son")');
-  ok((await page.textContent('.ear .setup'))!.includes('cet appareil'), 'ear: sound comes from the device, with a sound test');
-  await page.click('text=C’est parti');
+  await page.goto('http://localhost:5199/#/ear');
+  await page.click('.ear button:has-text("Test the sound")');
+  ok((await page.textContent('.ear .setup'))!.includes('this device'), 'ear: sound comes from the device, with a sound test');
+  await page.click('.ear .btn.primary:has-text("Start")');
   for (let i = 0; i < 8; i++) {
-    await page.waitForFunction(() => document.querySelector('.ear-status')?.textContent?.startsWith('À toi'), null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('.ear-status')?.textContent?.startsWith('Your turn'), null, { timeout: 15000 });
     const answer = JSON.parse((await page.evaluate(() => (document.querySelector('.ear') as HTMLElement).dataset.answer)) as string) as number[];
     for (const m of answer) await page.evaluate((n) => (window as unknown as { __midi: (s: number, n: number, v: number) => void }).__midi(0x90, n, 80), m);
-    await page.waitForFunction(() => document.querySelector('.ear-status')?.textContent?.startsWith('Du premier coup'));
+    await page.waitForFunction(() => document.querySelector('.ear-status')?.textContent?.startsWith('First time'));
     await page.click('.ear .actions .btn.primary');
   }
   await page.waitForSelector('.results');
   const er = await page.textContent('.results');
-  ok(!!er && er.includes('8 / 8') && er.includes('Niveau suivant débloqué'), `ear: eight right answers level up (${er?.slice(0, 120)})`);
+  ok(!!er && er.includes('8 / 8') && er.includes('Next level unlocked'), `ear: eight right answers level up (${er?.slice(0, 120)})`);
 
-  // Daily session: warm-up first, then "Continuer".
-  await page.goto('http://localhost:5199/#/seance');
+  // Daily session: warm-up first, then "Next".
+  await page.goto('http://localhost:5199/#/session');
   await startExercise(page);
   ok((await page.textContent('.tb-title'))!.includes('1/'), 'session shows its step count');
   await playWait(page, { wrongFirst: true });
-  ok((await page.textContent('.results'))!.includes('Échauffement terminé'), 'warm-up done');
-  ok(await page.isVisible('.results >> text=/Continuer/'), 'session offers to continue');
-  await page.click('.results >> text=/Continuer/');
+  ok((await page.textContent('.results'))!.includes('Warm-up done'), 'warm-up done');
+  ok(await page.isVisible('.results >> text=/Next:/'), 'session offers to continue');
+  await page.click('.results >> text=/Next:/');
   await page.waitForSelector('.intro');
   ok((await page.textContent('.tb-title'))!.includes('2/'), 'session moves to step 2');
 
   // A piece: first stage, right hand alone.
-  await page.goto('http://localhost:5199/#/morceau/hymne-joie');
+  await page.goto('http://localhost:5199/#/piece/hymne-joie');
   await page.waitForSelector('.stages');
   ok((await page.locator('.pstage').count()) === 5, 'piece page lists 5 stages');
-  await page.click('.pstage.current >> text=Travailler');
+  await page.click('.pstage.current >> text=Practise');
   await startExercise(page);
   ok((await page.getAttribute('.ex', 'data-mode')) === 'wait', 'stage 1 is in wait mode');
   await playWait(page);
-  ok((await page.textContent('.results'))!.includes('Étape validée'), 'stage 1 validated');
-  await page.click('.results button >> text=Étape suivante');
+  ok((await page.textContent('.results'))!.includes('Stage passed'), 'stage 1 validated');
+  await page.click('.results button >> text=Next stage');
   await page.waitForSelector('.intro');
-  ok((await page.textContent('.intro h2')) === 'Main gauche seule', 'next stage: left hand');
+  ok((await page.textContent('.intro h2')) === 'Left hand alone', 'next stage: left hand');
 
   // Library, piece sheet, glossary.
-  await page.goto('http://localhost:5199/#/bibliotheque');
+  await page.goto('http://localhost:5199/#/library');
   await page.waitForSelector('.chips');
   const all = await page.locator('.pieces .piece').count();
   ok(all >= 15, `library lists ${all} pieces`);
-  await page.click('.chip >> text=/Avancé/');
+  await page.click('.chip >> text=/Advanced/');
   ok((await page.locator('.pieces .piece').count()) < all, 'level filter narrows the list');
-  await page.click('.chip >> text=/Tous/');
-  await page.click('.piece:has-text("Minuet in G") >> text=Ouvrir');
+  await page.click('.chip >> text=/All/');
+  await page.click('.piece:has-text("Minuet in G") >> text=Open');
   await page.waitForSelector('.sheet-line');
   ok((await page.locator('.sheet-line').count()) >= 4, 'piece page shows the full score in lines');
-  await page.click('text=Choisir comme morceau en cours');
-  await page.waitForSelector('text=/ton morceau en cours/');
+  await page.click('text=Make it my current piece');
+  await page.waitForSelector('text=/your current piece/');
   ok(true, 'piece chosen as current');
   await page.goto('http://localhost:5199/#/');
   await page.waitForSelector('.tiles');
-  ok((await page.textContent('.tile.pieces-tile .tile-line'))!.startsWith('Menuet en sol (Minuet in G)'), 'home shows the chosen piece');
+  ok((await page.textContent('.tile.pieces-tile .tile-line'))!.startsWith('Minuet in G'), 'home shows the chosen piece');
+  // The lexicon is gone: its old address lands on the home screen.
   await page.goto('http://localhost:5199/#/lexique');
-  await page.waitForSelector('.glossary');
-  await page.fill('.search', 'quarter');
-  const found = (await page.locator('.glossary').allTextContents()).join(' ');
-  ok(!!found && found.includes('noire') && found.includes('soupir'), 'glossary search finds French terms from English');
+  await page.waitForSelector('.home');
+  ok((await page.evaluate(`location.hash`)) === '#/', 'old lexicon address goes home');
 
   // A 3/4 piece with a pickup plays in rhythm mode.
-  await page.goto('http://localhost:5199/#/morceau/joyeux-anniversaire/4');
+  await page.goto('http://localhost:5199/#/piece/joyeux-anniversaire/4');
   await startExercise(page);
   await page.evaluate(() => (window as unknown as { __playInTime: () => void }).__playInTime());
   await page.waitForSelector('.results', { timeout: 60000 });
-  ok((await page.textContent('.results'))!.includes('100 %'), '3/4 piece with pickup: every note judged on time');
+  ok((await page.textContent('.results'))!.includes('100%'), '3/4 piece with pickup: every note judged on time');
 
   // Progress and settings pages render.
-  await page.goto('http://localhost:5199/#/progres');
+  await page.goto('http://localhost:5199/#/progress');
   await page.waitForSelector('.notemap');
   ok((await page.locator('.nm-key.seen').count()) > 5, 'progress: played notes coloured on the keyboard');
   ok((await page.locator('.cal .day.on').count()) >= 1, 'progress: today marked');
-  await page.goto('http://localhost:5199/#/reglages');
+  await page.goto('http://localhost:5199/#/settings');
   await page.waitForSelector('.seg');
-  await page.click('.seg >> text=Sombre');
-  ok((await page.getAttribute('html', 'data-theme')) === 'dark', 'settings: dark theme');
-  await page.click('text=Copier mon code');
+  await page.click('.seg >> text=Print');
+  ok((await page.getAttribute('html', 'data-theme')) === 'light', 'settings: Print theme');
+  await page.click('.seg >> text=Phosphor');
+  ok((await page.getAttribute('html', 'data-theme')) === 'dark', 'settings: Phosphor theme');
+  await page.click('text=Copy my code');
   ok(((await page.inputValue('textarea.code')) ?? '').length > 50, 'settings: progress code exported');
 
   ok(errors.length === 0, `no page errors (${errors.join(' | ')})`);
@@ -368,7 +369,7 @@ const startExercise = async (page: Page) => {
 {
   const { page, errors } = await newPage(FAKE_BRIDGE);
   await page.goto('http://localhost:5199/#/');
-  await page.click('text=Connecter le piano');
+  await page.click('text=Connect the piano');
   const state = await page.waitForFunction(() => {
     const s = document.querySelector('.piano-status') as HTMLElement | null;
     return s && s.dataset.state !== 'asking' ? s.dataset.state : null;
@@ -384,10 +385,10 @@ const startExercise = async (page: Page) => {
 // ---------- My own pieces, imported from MusicXML ----------
 {
   const { page, errors } = await newPage(FAKE_MIDI);
-  await page.goto('http://localhost:5199/#/bibliotheque');
+  await page.goto('http://localhost:5199/#/library');
   await page.waitForSelector('.import-btn');
   await page.setInputFiles('.subpage input[type=file]', 'tests/fixtures/repeat-test.musicxml');
-  await page.waitForFunction(() => location.hash.startsWith('#/morceau/perso-'));
+  await page.waitForFunction(() => location.hash.startsWith('#/piece/perso-'));
   ok((await page.textContent('h1.title')) === 'Essai d’import', 'import: title read from the file');
   ok((await page.textContent('.sub'))!.includes('72 bpm'), 'import: tempo read from the file');
   const stored = (await page.evaluate(`(() => {
@@ -400,7 +401,7 @@ const startExercise = async (page: Page) => {
   await startExercise(page);
   const first = (await page.getAttribute('.ex', 'data-expected'))!.split(',').map(Number).sort((a, b) => a - b).join(',');
   ok(first === '48,55,72', `import: both hands, the chord and the melody note together (${first})`);
-  await page.goto('http://localhost:5199/#/bibliotheque');
+  await page.goto('http://localhost:5199/#/library');
   ok((await page.locator('.pieces.mine .piece').count()) === 1, 'import: listed under my pieces');
   await page.setInputFiles('.subpage input[type=file]', { name: 'bad.xml', mimeType: 'text/xml', buffer: Buffer.from('<html>nope</html>') });
   await page.waitForSelector('.import-msg[data-tone="bad"]');
@@ -412,10 +413,10 @@ const startExercise = async (page: Page) => {
 // ---------- Browser without Web MIDI ----------
 {
   const { page, errors } = await newPage(NO_MIDI, { width: 844, height: 390 });
-  await page.goto('http://localhost:5199/#/lecon/do-main-droite');
+  await page.goto('http://localhost:5199/#/lesson/do-main-droite');
   await page.waitForSelector('.kbd');
   ok((await page.locator('.key').count()) > 12, 'no MIDI: on-screen keyboard');
-  await page.click('.intro >> text=C’est parti');
+  await page.click('.intro .card-foot .btn.primary');
   const exp = Number(await page.getAttribute('.ex', 'data-expected'));
   await page.locator(`.key[data-midi="${exp}"]`).dispatchEvent('pointerdown', { pointerId: 1 });
   await page.locator(`.key[data-midi="${exp}"]`).dispatchEvent('pointerup', { pointerId: 1 });

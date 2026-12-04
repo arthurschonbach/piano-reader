@@ -17,7 +17,7 @@ interface Ev {
 
 export interface Drill {
   id: string;
-  group: 'Gammes' | 'Arpèges' | 'Accords';
+  group: 'Scales' | 'Arpeggios' | 'Chords';
   title: string;
   desc: string;
   setup: string;
@@ -90,14 +90,14 @@ export const DRILLS: Drill[] = [
   // ------------------------------------------------------------------ scales
   {
     id: 'gamme-do-md',
-    group: 'Gammes',
-    title: 'Gamme de C majeur · main droite',
-    desc: 'Une octave, en croches, avec le passage du pouce.',
-    setup: 'Pouce droit sur le C central.',
+    group: 'Scales',
+    title: 'C major scale · right hand',
+    desc: 'One octave, in eighths, with the thumb crossing.',
+    setup: 'Right thumb on middle C.',
     tips: [
-      'En montant, le pouce passe sous le majeur (3) pour jouer le F. En descendant, le majeur passe par-dessus le pouce pour jouer le E.',
-      'Prépare le passage : le pouce glisse sous la main pendant que tu joues le D et le E, il est déjà au-dessus du F quand il faut le jouer.',
-      'Le coude et le poignet suivent la main latéralement, sans à-coups. Le passage du pouce ne doit pas s’entendre.'
+      'Going up, the thumb passes under the middle finger (3) to play F. Going down, the middle finger crosses over the thumb to play E.',
+      'Prepare the crossing: the thumb slides under the hand while you play D and E, so it is already above F when it’s needed.',
+      'Elbow and wrist follow the hand sideways, smoothly. The thumb crossing must not be heard.'
     ],
     keyFifths: 0,
     rh: upDown(scaleNotes(C4, MAJOR), RH_C.up, RH_C.down),
@@ -106,13 +106,13 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'gamme-do-mg',
-    group: 'Gammes',
-    title: 'Gamme de C majeur · main gauche',
-    desc: 'Une octave, en croches. Le passage du pouce se fait à l’envers.',
-    setup: 'Auriculaire gauche sur le C3, une octave sous le C central.',
+    group: 'Scales',
+    title: 'C major scale · left hand',
+    desc: 'One octave, in eighths. The thumb crossing goes the other way.',
+    setup: 'Left little finger on C3, an octave below middle C.',
     tips: [
-      'En montant, le majeur (3) passe par-dessus le pouce pour jouer le A. En descendant, le pouce passe sous le majeur pour jouer le G.',
-      'La main gauche est souvent moins régulière : écoute surtout le 4e et le 5e doigt, qui ont tendance à jouer plus faiblement.'
+      'Going up, the middle finger (3) crosses over the thumb to play A. Going down, the thumb passes under the middle finger to play G.',
+      'The left hand is often less even: listen above all to fingers 4 and 5, which tend to play softer.'
     ],
     keyFifths: 0,
     lh: upDown(scaleNotes(C3, MAJOR), LH_C.up, LH_C.down),
@@ -121,13 +121,13 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'gamme-do-contraire',
-    group: 'Gammes',
-    title: 'Gamme de C · mouvement contraire',
-    desc: 'Les deux mains partent des pouces et s’écartent : mêmes doigts aux deux mains.',
-    setup: 'Pouce droit sur le C central, pouce gauche sur le C3 juste en dessous (une octave d’écart).',
+    group: 'Scales',
+    title: 'C scale · contrary motion',
+    desc: 'Both hands start from the thumbs and move apart: same fingers in both hands.',
+    setup: 'Right thumb on middle C, left thumb on C3 just below (an octave apart).',
     tips: [
-      'En mouvement contraire, les deux mains utilisent les mêmes doigts au même moment : les deux pouces passent ensemble.',
-      'C’est la meilleure entrée dans les gammes mains ensemble : la symétrie aide le cerveau.'
+      'In contrary motion both hands use the same fingers at the same moment: the two thumbs cross together.',
+      'It’s the best way into hands-together scales: the symmetry helps the brain.'
     ],
     keyFifths: 0,
     rh: upDown(scaleNotes(C4, MAJOR), RH_C.up, RH_C.down),
@@ -138,11 +138,11 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'gamme-sol-md',
-    group: 'Gammes',
-    title: 'Gamme de G majeur · main droite',
-    desc: 'Même doigté que C, avec le F♯ joué par le 4e doigt.',
-    setup: 'Pouce droit sur le G au-dessus du C central (G4).',
-    tips: ['Le 4e doigt tombe sur le F♯ : la main avance un peu vers le fond des touches pour l’atteindre sans se tordre.'],
+    group: 'Scales',
+    title: 'G major scale · right hand',
+    desc: 'Same fingering as C, with F♯ played by finger 4.',
+    setup: 'Right thumb on the G above middle C (G4).',
+    tips: ['Finger 4 lands on F♯: the hand moves a little further into the keys to reach it without twisting.'],
     keyFifths: 1,
     rh: upDown(scaleNotes(67, MAJOR), RH_C.up, RH_C.down),
     startBpm: 50,
@@ -151,11 +151,11 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'gamme-sol-mg',
-    group: 'Gammes',
-    title: 'Gamme de G majeur · main gauche',
-    desc: 'Même doigté que C à gauche, F♯ joué par le 2e doigt.',
-    setup: 'Auriculaire gauche sur le G2, sur la ligne du bas de la clé de fa.',
-    tips: ['Le F♯ tombe sous l’index (2), juste après le passage du majeur par-dessus le pouce.'],
+    group: 'Scales',
+    title: 'G major scale · left hand',
+    desc: 'Same left-hand fingering as C, F♯ played by finger 2.',
+    setup: 'Left little finger on G2, on the bottom line of the bass clef.',
+    tips: ['F♯ falls under the index (2), just after the middle finger crosses over the thumb.'],
     keyFifths: 1,
     lh: upDown(scaleNotes(43, MAJOR), LH_C.up, LH_C.down),
     startBpm: 50,
@@ -164,13 +164,13 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'gamme-fa-md',
-    group: 'Gammes',
-    title: 'Gamme de F majeur · main droite',
-    desc: 'Le doigté change : 1-2-3-4, puis le pouce passe sous le 4.',
-    setup: 'Pouce droit sur le F au-dessus du C central (F4).',
+    group: 'Scales',
+    title: 'F major scale · right hand',
+    desc: 'The fingering changes: 1-2-3-4, then the thumb passes under 4.',
+    setup: 'Right thumb on the F above middle C (F4).',
     tips: [
-      'F majeur ne se doigte pas comme C : le 4e doigt joue le B♭, puis le pouce passe dessous pour le C.',
-      'En descendant, le 4 passe par-dessus le pouce, du C au B♭.'
+      'F major isn’t fingered like C: finger 4 plays B♭, then the thumb passes under for C.',
+      'Going down, finger 4 crosses over the thumb, from C to B♭.'
     ],
     keyFifths: -1,
     rh: upDown(scaleNotes(65, MAJOR), RH_F.up, RH_F.down),
@@ -180,11 +180,11 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'gamme-fa-mg',
-    group: 'Gammes',
-    title: 'Gamme de F majeur · main gauche',
-    desc: 'Même doigté que C à gauche, le B♭ sous le 4e doigt.',
-    setup: 'Auriculaire gauche sur le F2.',
-    tips: ['À gauche, F majeur garde le doigté de C : 5-4-3-2-1, puis le 3 passe par-dessus.'],
+    group: 'Scales',
+    title: 'F major scale · left hand',
+    desc: 'Same left-hand fingering as C, with B♭ under finger 4.',
+    setup: 'Left little finger on F2.',
+    tips: ['In the left hand, F major keeps the C fingering: 5-4-3-2-1, then 3 crosses over.'],
     keyFifths: -1,
     lh: upDown(scaleNotes(41, MAJOR), LH_C.up, LH_C.down),
     startBpm: 50,
@@ -193,13 +193,13 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'gamme-la-mineur-md',
-    group: 'Gammes',
-    title: 'Gamme de A mineur harmonique · main droite',
-    desc: 'La gamme mineure la plus jouée, avec son G♯ et son saut d’un ton et demi.',
-    setup: 'Pouce droit sur le A au-dessus du C central (A4).',
+    group: 'Scales',
+    title: 'A harmonic minor scale · right hand',
+    desc: 'The most played minor scale, with its G♯ and its step and a half.',
+    setup: 'Right thumb on the A above middle C (A4).',
     tips: [
-      'A mineur a la même armure que C (rien), mais la version harmonique monte le G en G♯. Le ♯ est écrit devant chaque G.',
-      'Entre F et G♯, il y a un ton et demi : c’est ce saut qui donne sa couleur orientale à la gamme. Doigté identique à C.'
+      'A minor has the same key signature as C (none), but the harmonic form raises G to G♯. The ♯ is written before every G.',
+      'Between F and G♯ there is a step and a half: that leap gives the scale its colour. Same fingering as C.'
     ],
     keyFifths: 0,
     rh: upDown(scaleNotes(69, HARMONIC_MINOR), RH_C.up, RH_C.down),
@@ -209,13 +209,13 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'gamme-do-parallele',
-    group: 'Gammes',
-    title: 'Gamme de C · mains ensemble à l’octave',
-    desc: 'Les deux mains montent et descendent ensemble. Les pouces ne passent pas au même moment.',
-    setup: 'Main droite : pouce sur le C central. Main gauche : auriculaire sur le C3.',
+    group: 'Scales',
+    title: 'C scale · hands together an octave apart',
+    desc: 'Both hands go up and down together. The thumbs don’t cross at the same moment.',
+    setup: 'Right hand: thumb on middle C. Left hand: little finger on C3.',
     tips: [
-      'La difficulté : à droite le pouce passe sur le F, à gauche le majeur passe sur le A. Travaille d’abord ces deux endroits seuls, lentement.',
-      'Écoute si les deux mains sonnent vraiment ensemble : l’app mesure l’écart entre elles à chaque note.'
+      'The hard part: on the right the thumb crosses at F, on the left the middle finger crosses at A. Practise those two spots alone first, slowly.',
+      'Listen whether both hands really sound together: the app measures the gap between them on every note.'
     ],
     keyFifths: 0,
     rh: upDown(scaleNotes(C4, MAJOR), RH_C.up, RH_C.down),
@@ -227,13 +227,13 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'gamme-do-2-octaves-md',
-    group: 'Gammes',
-    title: 'Gamme de C · deux octaves, main droite',
-    desc: 'Deux passages du pouce en montant, deux en descendant.',
-    setup: 'Pouce droit sur le C central.',
+    group: 'Scales',
+    title: 'C scale · two octaves, right hand',
+    desc: 'Two thumb crossings going up, two coming down.',
+    setup: 'Right thumb on middle C.',
     tips: [
-      'Doigté : 1-2-3, 1-2-3-4, 1-2-3, 1-2-3-4-5. Le pouce passe sous le 3, puis sous le 4.',
-      'Le passage sous le 4 est le plus difficile : laisse le poignet avancer pour faire de la place au pouce.'
+      'Fingering: 1-2-3, 1-2-3-4, 1-2-3, 1-2-3-4-5. The thumb passes under 3, then under 4.',
+      'Passing under 4 is the hardest: let the wrist move forward to make room for the thumb.'
     ],
     keyFifths: 0,
     rh: upDown(scaleNotes(C4, MAJOR, 2), [1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 1, 2, 3, 4, 5], [4, 3, 2, 1, 3, 2, 1, 4, 3, 2, 1, 3, 2, 1]),
@@ -244,13 +244,13 @@ export const DRILLS: Drill[] = [
   // ---------------------------------------------------------------- arpeggios
   {
     id: 'arpege-brise-md',
-    group: 'Arpèges',
-    title: 'Accords brisés I-IV-V · main droite',
-    desc: 'C, F et G arpégés sur une octave, doigté 1-2-3-5.',
-    setup: 'Pouce droit sur le C central. La main se déplace d’un bloc vers le F, puis le G.',
+    group: 'Arpeggios',
+    title: 'Broken chords I-IV-V · right hand',
+    desc: 'C, F and G arpeggiated over an octave, fingering 1-2-3-5.',
+    setup: 'Right thumb on middle C. The hand moves as a block to F, then G.',
     tips: [
-      'Garde la forme de la main d’un accord à l’autre : seul le bras se déplace.',
-      'Le 5e doigt sur l’octave du haut doit sonner autant que le pouce : pas de note qui s’écrase.'
+      'Keep the hand shape from one chord to the next: only the arm moves.',
+      'Finger 5 on the top octave must sound as much as the thumb: no note gets swallowed.'
     ],
     keyFifths: 0,
     rh: [...broken(60, 4, 'rh'), ...broken(65, 4, 'rh'), ...broken(67, 4, 'rh'), ...broken(60, 4, 'rh')],
@@ -260,11 +260,11 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'arpege-brise-mg',
-    group: 'Arpèges',
-    title: 'Accords brisés I-IV-V · main gauche',
-    desc: 'C, F et G arpégés sur une octave, doigté 5-3-2-1.',
-    setup: 'Auriculaire gauche sur le C3.',
-    tips: ['La main gauche descend au F2 puis au G2 : déplace-la pendant la noire de fin de mesure, sans couper le son trop tôt.'],
+    group: 'Arpeggios',
+    title: 'Broken chords I-IV-V · left hand',
+    desc: 'C, F and G arpeggiated over an octave, fingering 5-3-2-1.',
+    setup: 'Left little finger on C3.',
+    tips: ['The left hand drops to F2 then G2: move it during the quarter note at the end of the bar, without cutting the sound too early.'],
     keyFifths: 0,
     lh: [...broken(48, 4, 'lh'), ...broken(41, 4, 'lh'), ...broken(43, 4, 'lh'), ...broken(48, 4, 'lh')],
     startBpm: 50,
@@ -273,13 +273,13 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'arpege-do-2-octaves-md',
-    group: 'Arpèges',
-    title: 'Arpège de C · deux octaves, main droite',
-    desc: 'Le vrai arpège : C-E-G sur deux octaves, avec passage du pouce.',
-    setup: 'Pouce droit sur le C central.',
+    group: 'Arpeggios',
+    title: 'C arpeggio · two octaves, right hand',
+    desc: 'The real arpeggio: C-E-G over two octaves, with the thumb crossing.',
+    setup: 'Right thumb on middle C.',
     tips: [
-      'Doigté 1-2-3, 1-2-3-5. Le pouce passe sous le 3 pour attraper le C suivant, une quarte plus loin : bien plus loin qu’en gamme.',
-      'Le coude s’écarte un peu du corps en montant pour que le pouce arrive à temps.'
+      'Fingering 1-2-3, 1-2-3-5. The thumb passes under 3 to catch the next C, a fourth away: much further than in a scale.',
+      'The elbow moves slightly away from the body going up so the thumb arrives in time.'
     ],
     keyFifths: 0,
     rh: upDown([60, 64, 67, 72, 76, 79, 84], [1, 2, 3, 1, 2, 3, 5], [3, 2, 1, 3, 2, 1]),
@@ -289,11 +289,11 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'arpege-do-2-octaves-mg',
-    group: 'Arpèges',
-    title: 'Arpège de C · deux octaves, main gauche',
-    desc: 'C-E-G sur deux octaves, doigté 5-4-2-1-4-2-1.',
-    setup: 'Auriculaire gauche sur le C2, deux octaves sous le C central.',
-    tips: ['À gauche, c’est le 4 qui passe par-dessus le pouce en montant, et le pouce qui passe dessous en descendant.'],
+    group: 'Arpeggios',
+    title: 'C arpeggio · two octaves, left hand',
+    desc: 'C-E-G over two octaves, fingering 5-4-2-1-4-2-1.',
+    setup: 'Left little finger on C2, two octaves below middle C.',
+    tips: ['In the left hand, finger 4 crosses over the thumb going up, and the thumb passes under going down.'],
     keyFifths: 0,
     lh: upDown([36, 40, 43, 48, 52, 55, 60], [5, 4, 2, 1, 4, 2, 1], [2, 4, 1, 2, 4, 5]),
     startBpm: 44,
@@ -303,13 +303,13 @@ export const DRILLS: Drill[] = [
   // ------------------------------------------------------------------ chords
   {
     id: 'cadence-do-mg',
-    group: 'Accords',
-    title: 'Cadence I-IV-V7-I en C · main gauche',
-    desc: 'Les trois accords plaqués, les trois notes exactement ensemble.',
-    setup: 'Main gauche : auriculaire sur le C3.',
+    group: 'Chords',
+    title: 'Cadence I-IV-V7-I in C · left hand',
+    desc: 'The three block chords, all three notes exactly together.',
+    setup: 'Left hand: little finger on C3.',
     tips: [
-      'L’app mesure l’écart entre la première et la dernière note de chaque accord. Vise moins de 30 ms : on n’entend alors qu’une seule attaque.',
-      'Prépare la forme de l’accord suivant pendant que tu tiens le précédent, puis pose les trois doigts d’un seul geste du bras.'
+      'The app measures the gap between the first and the last note of each chord. Aim for under 30 ms: then you hear a single attack.',
+      'Prepare the next chord’s shape while you hold the previous one, then put the three fingers down in one arm movement.'
     ],
     keyFifths: 0,
     lh: cadence([48, 52, 55], [48, 53, 57], [47, 53, 55]),
@@ -320,11 +320,11 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'cadence-sol-mg',
-    group: 'Accords',
-    title: 'Cadence I-IV-V7-I en G · main gauche',
-    desc: 'La même forme de main, transposée en G : I = G-B-D, IV = G-C-E, V7 = F♯-C-D.',
-    setup: 'Main gauche : auriculaire sur le G2.',
-    tips: ['Transposer, c’est garder les mêmes gestes à un autre endroit. Seul le F♯ du V7 tombe sur une touche noire.'],
+    group: 'Chords',
+    title: 'Cadence I-IV-V7-I in G · left hand',
+    desc: 'The same hand shape, transposed to G: I = G-B-D, IV = G-C-E, V7 = F♯-C-D.',
+    setup: 'Left hand: little finger on G2.',
+    tips: ['Transposing means keeping the same movements somewhere else. Only the F♯ of V7 lands on a black key.'],
     keyFifths: 1,
     lh: cadence([43, 47, 50], [43, 48, 52], [42, 48, 50]),
     startBpm: 60,
@@ -334,11 +334,11 @@ export const DRILLS: Drill[] = [
   },
   {
     id: 'cadence-fa-mg',
-    group: 'Accords',
-    title: 'Cadence I-IV-V7-I en F · main gauche',
-    desc: 'En F : I = F-A-C, IV = F-B♭-D, V7 = E-B♭-C.',
-    setup: 'Main gauche : auriculaire sur le F2.',
-    tips: ['Le B♭ apparaît dans IV et dans V7 : garde l’index au-dessus de la touche noire entre les deux accords.'],
+    group: 'Chords',
+    title: 'Cadence I-IV-V7-I in F · left hand',
+    desc: 'In F: I = F-A-C, IV = F-B♭-D, V7 = E-B♭-C.',
+    setup: 'Left hand: little finger on F2.',
+    tips: ['B♭ appears in IV and in V7: keep the index above the black key between the two chords.'],
     keyFifths: -1,
     lh: cadence([41, 45, 48], [41, 46, 50], [40, 46, 48]),
     startBpm: 60,

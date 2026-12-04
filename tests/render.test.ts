@@ -34,7 +34,8 @@ function stats(): { ink: number; green: number; orange: number; red: number; blu
     if (Math.abs(r - bg[0]) + Math.abs(g - bg[1]) + Math.abs(b - bg[2]) < 20) continue;
     ink++;
     if (g > r + 30 && g > b + 15) green++;
-    if (r > 190 && g > 110 && g < 175 && b < 80) orange++;
+    // "Too late" is magenta: amber now belongs to the note to play.
+    if (r > 130 && b > 100 && r > g + 60 && b > g + 40) orange++;
     if (r > 190 && g < 110 && b < 110) red++;
     if (b > 170 && b > r + 60 && b > g + 30) blue++;
   }
@@ -57,7 +58,7 @@ marks.set(steps[2].notes[0], 'bad');
 draw(score, steps[2].beat, marks);
 const c = stats();
 ok(c.ink > 0.02, `lesson score renders (${(c.ink * 100).toFixed(1)}% ink)`);
-ok(c.orange > 0.0002, 'corrected note is orange');
+ok(c.orange > 0.0002, 'corrected note takes the late colour (magenta)');
 ok(c.red > 0.0002, 'wrong-key note is red');
 writeFileSync(new URL('./out-lesson.png', import.meta.url), canvas.toBuffer('image/png'));
 
@@ -70,7 +71,7 @@ draw(generateExercise(LESSONS.find((l) => l.id === 'sol-majeur')!, { seed: 2 }),
 ok(stats().ink > 0.02, 'G major grand staff renders');
 writeFileSync(new URL('./out-grand.png', import.meta.url), canvas.toBuffer('image/png'));
 
-// Notes held the wrong length: a thick stem, blue (let go too soon) or orange (held too long).
+// Notes held the wrong length: a thick stem, blue (let go too soon) or magenta (held too long).
 const held = generateExercise(LESSONS.find((l) => l.id === 'en-rythme')!, { seed: 4 });
 const firstNotes = held.measures[0].notes.filter((n) => !n.rest);
 draw(held, 0, undefined, { pxPerBeat: 9 });
@@ -80,7 +81,7 @@ const shortFlag = stats();
 ok(shortFlag.blue > noFlags.blue + 0.0005, `short hold: blue stem, like everything too soon (${(shortFlag.blue * 100).toFixed(2)}%)`);
 writeFileSync(new URL('./out-holds.png', import.meta.url), canvas.toBuffer('image/png'));
 draw(held, 0, undefined, { pxPerBeat: 9, holdFlags: new Map([[firstNotes[0], 'long' as const]]) });
-ok(stats().orange > noFlags.orange + 0.0005, 'long hold: orange stem, like everything too late');
+ok(stats().orange > noFlags.orange + 0.0005, 'long hold: magenta stem, like everything too late');
 const early = new Map([[firstNotes[0], 'early' as const]]);
 draw(held, 0, early, { pxPerBeat: 9 });
 ok(stats().blue > noFlags.blue + 0.0002, 'note played early turns blue');

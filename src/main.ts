@@ -1,6 +1,5 @@
-import '@fontsource/instrument-serif/400.css';
-import '@fontsource/instrument-serif/400-italic.css';
-import '@fontsource-variable/geist';
+import '@fontsource-variable/jetbrains-mono';
+import '@fontsource-variable/doto';
 import './styles.css';
 import { lessonById } from './curriculum/lessons';
 import { playDrill, playLesson } from './ui/activities';
@@ -12,7 +11,6 @@ import { initImports } from './progress/imports';
 import { reconnectButton } from './ui/dom';
 import { renderHome, renderPath } from './ui/home';
 import { renderLibrary, renderPiece } from './ui/library';
-import { renderGlossary } from './ui/glossary';
 import { renderPieceLoop, renderPieceStage, renderPlacement, renderProgress, renderSession, renderSettings } from './ui/screens';
 
 const root = document.getElementById('app') as HTMLElement;
@@ -20,41 +18,60 @@ initImports();
 const app = createApp();
 let cleanup: (() => void) | null = null;
 
+/** Routes of the French-named app, kept working for bookmarks and the home-screen icon. */
+const LEGACY: [RegExp, string][] = [
+  [/^#\/lecon\//, '#/lesson/'],
+  [/^#\/morceau\/([\w-]+)\/boucle$/, '#/piece/$1/loop'],
+  [/^#\/morceau\//, '#/piece/'],
+  [/^#\/oreille$/, '#/ear'],
+  [/^#\/parcours$/, '#/path'],
+  [/^#\/bibliotheque$/, '#/library'],
+  [/^#\/seance$/, '#/session'],
+  [/^#\/progres$/, '#/progress'],
+  [/^#\/reglages$/, '#/settings'],
+  [/^#\/lexique$/, '#/']
+];
+
 function route(): void {
   cleanup?.();
   cleanup = null;
   root.innerHTML = '';
   window.scrollTo(0, 0);
-  const hash = location.hash.replace(/\?.*$/, '');
+  let hash = location.hash.replace(/\?.*$/, '');
+  for (const [re, to] of LEGACY) {
+    if (re.test(hash)) {
+      hash = hash.replace(re, to);
+      history.replaceState(null, '', hash);
+      break;
+    }
+  }
   const home = () => app.go('#/');
   let m: RegExpExecArray | null;
-  if ((m = /^#\/lecon\/([\w-]+)$/.exec(hash)) && lessonById(m[1])) {
+  if ((m = /^#\/lesson\/([\w-]+)$/.exec(hash)) && lessonById(m[1])) {
     cleanup = playLesson(root, app, lessonById(m[1])!, { onExit: home });
-  } else if ((m = /^#\/morceau\/([\w-]+)\/boucle$/.exec(hash))) {
+  } else if ((m = /^#\/piece\/([\w-]+)\/loop$/.exec(hash))) {
     cleanup = renderPieceLoop(root, app, m[1]);
-  } else if ((m = /^#\/morceau\/([\w-]+)\/(\d+)$/.exec(hash))) {
+  } else if ((m = /^#\/piece\/([\w-]+)\/(\d+)$/.exec(hash))) {
     cleanup = renderPieceStage(root, app, m[1], Number(m[2]));
-  } else if ((m = /^#\/morceau\/([\w-]+)$/.exec(hash))) {
+  } else if ((m = /^#\/piece\/([\w-]+)$/.exec(hash))) {
     cleanup = renderPiece(root, app, m[1]);
   } else if ((m = /^#\/technique\/([\w-]+)$/.exec(hash)) && drillById(m[1])) {
     cleanup = playDrill(root, app, drillById(m[1])!, { onExit: () => app.go('#/technique') });
-  } else if (hash === '#/oreille') {
+  } else if (hash === '#/ear') {
     cleanup = renderEar(root, app, { onExit: home, again: () => app.refresh() });
-  } else if (hash === '#/parcours') {
+  } else if (hash === '#/path') {
     cleanup = renderPath(root, app);
   } else if (hash === '#/technique') {
     cleanup = renderTechnique(root, app);
-  } else if (hash === '#/bibliotheque') {
+  } else if (hash === '#/library') {
     cleanup = renderLibrary(root, app);
-  } else if (hash === '#/lexique') {
-    cleanup = renderGlossary(root, app);
-  } else if (hash === '#/seance') {
+  } else if (hash === '#/session') {
     cleanup = renderSession(root, app);
   } else if (hash === '#/test') {
     cleanup = renderPlacement(root, app);
-  } else if (hash === '#/progres') {
+  } else if (hash === '#/progress') {
     cleanup = renderProgress(root, app);
-  } else if (hash === '#/reglages') {
+  } else if (hash === '#/settings') {
     cleanup = renderSettings(root, app);
   } else {
     if (hash !== '#/' && hash !== '') history.replaceState(null, '', '#/');

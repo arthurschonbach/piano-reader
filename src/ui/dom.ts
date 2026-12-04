@@ -37,7 +37,7 @@ export function themeButton(app: App): HTMLButtonElement {
     if (b.isConnected) b.dataset.mounted = '1';
     const dark = isDark(app.settings.theme);
     b.innerHTML = iconSvg(dark ? 'sun' : 'moon');
-    b.setAttribute('aria-label', dark ? 'Passer en thème clair' : 'Passer en thème sombre');
+    b.setAttribute('aria-label', dark ? 'Switch to Print (light)' : 'Switch to Phosphor (dark)');
     b.title = b.getAttribute('aria-label')!;
   };
   sync();
@@ -71,8 +71,8 @@ export function keepAwake(): () => void {
 }
 
 /** Rounded down, so 94.7 % never shows as a passing 95 %. */
-export const percent = (x: number): string => `${Math.floor(x * 100 + 1e-9)} %`;
-export const seconds = (ms: number): string => `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
+export const percent = (x: number): string => `${Math.floor(x * 100 + 1e-9)}%`;
+export const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
 
 export interface StatLine {
   value: string;
@@ -139,15 +139,15 @@ export function topBar(app: App, title: string, onBack: () => void, extra?: HTML
   const bar = h('header', 'topbar');
   bar.append(h('div', 'tb-title', title));
   if (extra) bar.append(extra);
-  const back = iconButton('back', 'Retour', 'btn back', onBack);
-  back.setAttribute('aria-label', 'Retour');
+  const back = iconButton('back', 'Back', 'btn back', onBack);
+  back.setAttribute('aria-label', 'Back');
   if (dockInto) dockInto.append(themeButton(app), back);
   else bar.append(navDock(themeButton(app), back));
   return bar;
 }
 
 /**
- * "Piano déconnecté · Reconnecter": shows itself whenever the browser has MIDI
+ * "Piano disconnected · Reconnect": shows itself whenever the browser has MIDI
  * but no piano is connected, so a dropped connection is fixed on the spot,
  * without leaving the exercise (or the day's session).
  */
@@ -156,7 +156,7 @@ export function reconnectButton(app: App, cls = ''): HTMLElement {
   const floating = cls.includes('floating');
   el.setAttribute('role', 'status');
   const text = h('span', 'rc-text');
-  const btn = button('Reconnecter', 'btn primary small', () => void app.midi.reconnect());
+  const btn = button('Reconnect', 'btn primary small', () => void app.midi.reconnect());
   btn.setAttribute('data-role', 'reconnect');
   el.append(h('span', 'ps-dot'), text, btn);
   let off: () => void = () => undefined;
@@ -170,8 +170,8 @@ export function reconnectButton(app: App, cls = ''): HTMLElement {
     if (!show) return;
     el.dataset.state = s.state;
     const lost = app.midi.everConnected;
-    text.textContent = s.state === 'asking' ? 'Connexion au piano…' : s.state === 'denied' ? 'Accès MIDI refusé' : lost ? 'Piano déconnecté' : 'Piano non connecté';
-    btn.textContent = lost ? 'Reconnecter' : 'Connecter';
+    text.textContent = s.state === 'asking' ? 'Connecting to the piano…' : s.state === 'denied' ? 'MIDI access denied' : lost ? 'Piano disconnected' : 'Piano not connected';
+    btn.textContent = lost ? 'Reconnect' : 'Connect';
     btn.hidden = s.state === 'asking';
   };
   sync();

@@ -58,8 +58,8 @@ export function flashLesson(p: Progress): Lesson {
   return {
     id: 'echauffement',
     number: 0,
-    title: 'Échauffement lecture',
-    goal: 'Des notes au hasard parmi celles que tu connais. Réponds vite, sans compter les lignes.',
+    title: 'Reading warm-up',
+    goal: 'Random notes from the ones you know. Answer fast, without counting lines.',
     theory: [],
     mode: 'wait',
     arrangement: 'flash',
@@ -84,11 +84,11 @@ export function sightReadingLesson(p: Progress): Lesson {
     ...base,
     id: 'lecture-a-vue',
     number: 0,
-    title: 'Lecture à vue',
-    goal: `Joue d’un bout à l’autre sans t’arrêter, même après une erreur (niveau : ${base.title}).`,
+    title: 'Sight-reading',
+    goal: `Play from start to end without stopping, even after a mistake (level: ${base.title}).`,
     theory: [
-      'Ne t’arrête jamais : si tu rates une note, laisse-la et rattrape la suivante.',
-      'Garde les yeux sur la partition, un peu en avance sur ce que tu joues.'
+      'Never stop: if you miss a note, let it go and catch the next one.',
+      'Keep your eyes on the score, a little ahead of what you play.'
     ],
     mode: 'rhythm',
     bpm: 60,
@@ -152,28 +152,28 @@ export type Activity =
  * then the piece in progress, and spaced reviews when due.
  */
 export function dailyPlan(p: Progress, now = Date.now()): Activity[] {
-  const out: Activity[] = [{ kind: 'flash', label: 'Échauffement lecture' }];
+  const out: Activity[] = [{ kind: 'flash', label: 'Reading warm-up' }];
   const drill = drillOfTheDay(p);
   if (drill) out.push({ kind: 'technique', label: `Technique · ${drill.title}`, drillId: drill.id });
   const cur = currentLesson(p);
-  if (cur && LESSONS.indexOf(cur) >= 1) out.push({ kind: 'sight', label: 'Lecture à vue' });
-  if (cur) out.push({ kind: 'lesson', label: `Leçon ${cur.number} · ${cur.title}`, lessonId: cur.id, review: false });
+  if (cur && LESSONS.indexOf(cur) >= 1) out.push({ kind: 'sight', label: 'Sight-reading' });
+  if (cur) out.push({ kind: 'lesson', label: `Lesson ${cur.number} · ${cur.title}`, lessonId: cur.id, review: false });
   const rev = reviewLesson(p, cur?.id);
   if (rev && dayKey(now) !== dayKey(p.lessons[rev.id]?.sessions.at(-1)?.date ?? 0)) {
-    out.push({ kind: 'lesson', label: `Révision · ${rev.title}`, lessonId: rev.id, review: true });
+    out.push({ kind: 'lesson', label: `Review · ${rev.title}`, lessonId: rev.id, review: true });
   }
   for (const pc of duePieces(p, now).slice(0, 2)) {
-    out.push({ kind: 'piece', label: `Révision · ${pc.title}`, pieceId: pc.id, stage: PIECE_STAGES.length - 1, review: true });
+    out.push({ kind: 'piece', label: `Review · ${pc.title}`, pieceId: pc.id, stage: PIECE_STAGES.length - 1, review: true });
   }
   const piece = currentPiece(p);
   if (piece) {
     const stage = p.pieces[piece.id]?.stage ?? 0;
     const weak = p.pieces[piece.id]?.weak;
-    if (weak && weak.stage === stage) out.push({ kind: 'loop', label: `${piece.title} · boucle sur les mesures difficiles`, pieceId: piece.id });
+    if (weak && weak.stage === stage) out.push({ kind: 'loop', label: `${piece.title} · loop the hard bars`, pieceId: piece.id });
     out.push({ kind: 'piece', label: `${piece.title} · ${PIECE_STAGES[stage].label}`, pieceId: piece.id, stage, review: false });
   }
   // Last, and short: a few phrases to play back by ear.
-  out.push({ kind: 'ear', label: `Oreille · niveau ${p.ear.level}` });
+  out.push({ kind: 'ear', label: `Ear · level ${p.ear.level}` });
   return out;
 }
 

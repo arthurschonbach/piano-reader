@@ -221,13 +221,13 @@ export function playOrder(bars: Pick<RawBar, 'repeatStart' | 'repeatEnd' | 'endi
 
 export function parseMusicXml(xml: string, fileName = ''): ImportedScore {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
-  if (doc.querySelector('parsererror')) throw new Error('Ce fichier n’est pas du XML lisible.');
+  if (doc.querySelector('parsererror')) throw new Error('This file isn’t readable XML.');
   const root = doc.documentElement;
-  if (root.localName === 'score-timewise') throw new Error('Format « timewise » non pris en charge : exporte la partition en MusicXML standard (partwise).');
-  if (root.localName !== 'score-partwise') throw new Error('Ce n’est pas une partition MusicXML.');
+  if (root.localName === 'score-timewise') throw new Error('“Timewise” format not supported: export the score as standard (partwise) MusicXML.');
+  if (root.localName !== 'score-partwise') throw new Error('This isn’t a MusicXML score.');
 
   const parts = kids(root, 'part').map(readPart).filter((p) => p.bars.some((b) => b.notes.some((x) => !x.n.rest)));
-  if (!parts.length) throw new Error('Aucune note trouvée dans ce fichier.');
+  if (!parts.length) throw new Error('No notes found in this file.');
   // A piano part on two staves; or two one-staff parts (right hand, left hand); or a lone melody.
   const piano = parts.find((p) => p.staves === 2);
   const used: { part: RawPart; staffShift: number }[] = piano
@@ -278,7 +278,7 @@ export function parseMusicXml(xml: string, fileName = ''): ImportedScore {
     });
     start += length;
   }
-  if (!measures.length) throw new Error('Aucune mesure trouvée dans ce fichier.');
+  if (!measures.length) throw new Error('No bars found in this file.');
 
   const full = ((firstTime ?? [4, 4])[0] * 4) / (firstTime ?? [4, 4])[1];
   const pickup = measures.length > 1 && measures[0].length < full - 1e-6 ? measures[0].length : 0;
@@ -289,7 +289,7 @@ export function parseMusicXml(xml: string, fileName = ''): ImportedScore {
   const fallback = fileName.replace(/\.(mxl|musicxml|xml)$/i, '').replace(/[_-]+/g, ' ').trim();
   const bpm = Math.round(used[0].part.bpm ?? 80);
   return {
-    title: movement || work || credit || fallback || 'Morceau importé',
+    title: movement || work || credit || fallback || 'Imported piece',
     composer,
     bpm: Math.max(30, Math.min(200, bpm)),
     keyFifths: firstKey ?? 0,
@@ -312,7 +312,7 @@ export async function unzipMxl(buf: ArrayBuffer): Promise<string> {
       break;
     }
   }
-  if (eocd < 0) throw new Error('Fichier .mxl illisible (zip invalide).');
+  if (eocd < 0) throw new Error('Unreadable .mxl file (invalid zip).');
   const count = v.getUint16(eocd + 10, true);
   let p = v.getUint32(eocd + 16, true);
   const entries: { name: string; method: number; size: number; offset: number }[] = [];
@@ -333,7 +333,7 @@ export async function unzipMxl(buf: ArrayBuffer): Promise<string> {
     const start = lh + 30 + v.getUint16(lh + 26, true) + v.getUint16(lh + 28, true);
     const data = new Uint8Array(buf, start, e.size);
     if (e.method === 0) return dec.decode(data);
-    if (e.method !== 8) throw new Error('Compression .mxl non prise en charge.');
+    if (e.method !== 8) throw new Error('.mxl compression not supported.');
     const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
     return new Response(stream).text();
   };
@@ -344,7 +344,7 @@ export async function unzipMxl(buf: ArrayBuffer): Promise<string> {
     target = entries.find((e) => e.name === path);
   }
   target ??= entries.find((e) => !e.name.startsWith('META-INF/') && /\.(xml|musicxml)$/i.test(e.name));
-  if (!target) throw new Error('Aucune partition dans ce fichier .mxl.');
+  if (!target) throw new Error('No score in this .mxl file.');
   return read(target);
 }
 

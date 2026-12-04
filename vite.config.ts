@@ -9,13 +9,13 @@ export default defineConfig({
       manifest: {
         name: 'Piano Reader',
         short_name: 'PianoReader',
-        description: 'Ton assistant pour apprendre à lire et jouer du piano',
-        lang: 'fr',
+        description: 'Learn to read and play the piano, with your MIDI piano',
+        lang: 'en',
         start_url: '/',
         display: 'standalone',
         orientation: 'any',
-        theme_color: '#f3efe6',
-        background_color: '#f3efe6',
+        theme_color: '#0d0c0a',
+        background_color: '#0d0c0a',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },

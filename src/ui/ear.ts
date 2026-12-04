@@ -31,7 +31,7 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
   const level = EAR_LEVELS[Math.min(EAR_LEVELS.length, Math.max(1, app.progress.ear.level)) - 1];
   const rng = mulberry32(Math.floor(Math.random() * 1e9));
   const view = h('div', 'subpage ear');
-  view.append(topBar(app, `Oreille · niveau ${level.n}`, hooks.onExit));
+  view.append(topBar(app, `Ear · level ${level.n}`, hooks.onExit));
   const page = h('div', 'page');
   view.append(page);
   root.append(view);
@@ -65,7 +65,7 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
     current.d.answer.forEach((_, i) => dots.append(h('span', `dot${i < current!.pos ? ' on' : ''}`)));
   };
   const firstHint = (d: Dictation) =>
-    d.level.kind === 'bass' ? 'Le premier accord est toujours I : sa basse est C.' : `Première note : ${nameOf(d.answer[0])}.`;
+    d.level.kind === 'bass' ? 'The first chord is always I: its bass is C.' : `First note: ${nameOf(d.answer[0])}.`;
 
   const play = (d: Dictation) => {
     // A C major chord first, so the ear knows where "home" is.
@@ -75,11 +75,11 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
       busyUntil = performance.now() + len + 150;
       // Ask only once the piano is listening again.
       later(len + 160, () => {
-        if (current?.d === d && !current.done && !waitingNext) status.textContent = `À toi. ${firstHint(d)}`;
+        if (current?.d === d && !current.done && !waitingNext) status.textContent = `Your turn. ${firstHint(d)}`;
       });
     });
     busyUntil = performance.now() + anchor + 400;
-    status.textContent = 'Écoute…';
+    status.textContent = 'Listen…';
   };
 
   const showAnswer = (d: Dictation) => {
@@ -103,7 +103,7 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
     names.textContent = '';
     feedback.textContent = '';
     feedback.dataset.tone = '';
-    page.querySelector('.ear-count')!.textContent = `Dictée ${item} / ${EAR_ITEMS}`;
+    page.querySelector('.ear-count')!.textContent = `Dictation ${item} / ${EAR_ITEMS}`;
     drawDots();
     drawButtons();
     play(current.d);
@@ -114,7 +114,7 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
     if (ok && current.wrongs === 0) clean++;
     waitingNext = true;
     showAnswer(current.d);
-    status.textContent = ok ? (current.wrongs === 0 ? 'Du premier coup.' : 'Trouvé.') : 'Voici la réponse : écoute-la en la lisant.';
+    status.textContent = ok ? (current.wrongs === 0 ? 'First time.' : 'Found it.') : 'Here’s the answer: listen to it while you read it.';
     if (!ok) later(300, () => {
       if (current) busyUntil = performance.now() + playBeats(app, current.d.sound, current.d.level.kind === 'bass' ? CHORD_MS : NOTE_MS) + 150;
     });
@@ -124,12 +124,12 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
   const drawButtons = () => {
     btns.innerHTML = '';
     if (waitingNext) {
-      btns.append(button(item >= EAR_ITEMS ? 'Voir le résultat' : 'Suivant', 'btn primary big', nextItem));
-      btns.append(h('p', 'hint', 'ou joue n’importe quelle note'));
+      btns.append(button(item >= EAR_ITEMS ? 'See the result' : 'Next', 'btn primary big', nextItem));
+      btns.append(h('p', 'hint', 'or play any note'));
     } else {
       btns.append(
-        button('Réécouter', 'btn', () => current && play(current.d)),
-        button('Je ne trouve pas', 'btn quiet', () => settle(false))
+        button('Listen again', 'btn', () => current && play(current.d)),
+        button('I can’t find it', 'btn quiet', () => settle(false))
       );
     }
   };
@@ -143,20 +143,20 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
     unmountKbd?.();
     const notes = [
       after > before
-        ? `Niveau suivant débloqué : ${EAR_LEVELS[after - 1].title}.`
+        ? `Next level unlocked: ${EAR_LEVELS[after - 1].title}.`
         : after < before
-          ? `On revient au niveau ${after} pour consolider : ${EAR_LEVELS[after - 1].title}.`
-          : `Encore ce niveau la prochaine fois : il faut ${EAR_UP} / ${EAR_ITEMS} du premier coup pour passer au suivant.`,
-      'Astuce : chante la phrase (même dans ta tête) avant de la jouer. Si tu peux la chanter, tu peux la trouver.'
+          ? `Back to level ${after} to consolidate: ${EAR_LEVELS[after - 1].title}.`
+          : `Same level next time: you need ${EAR_UP} / ${EAR_ITEMS} first time to move up.`,
+      'Tip: sing the phrase (even in your head) before you play it. If you can sing it, you can find it.'
     ];
     page.append(
       resultCard({
-        title: 'Oreille',
-        stats: [{ value: `${clean} / ${EAR_ITEMS}`, label: `dictées justes du premier coup (${EAR_UP} pour monter, ${EAR_DOWN} ou moins pour redescendre)`, ok: clean >= EAR_UP }],
+        title: 'Ear',
+        stats: [{ value: `${clean} / ${EAR_ITEMS}`, label: `dictations right first time (${EAR_UP} to move up, ${EAR_DOWN} or fewer to move down)`, ok: clean >= EAR_UP }],
         notes,
         actions: hooks.next
           ? [{ label: hooks.next.label, primary: true, onClick: hooks.next.go }]
-          : [{ label: 'Nouvelle série', primary: true, onClick: () => (hooks.again ?? app.refresh)() }, { label: 'Retour', onClick: hooks.onExit }]
+          : [{ label: 'New set', primary: true, onClick: () => (hooks.again ?? app.refresh)() }, { label: 'Back', onClick: hooks.onExit }]
       })
     );
   };
@@ -164,24 +164,24 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
   // ---------- intro ----------
   const intro = h('div', 'card intro');
   intro.append(
-    h('h2', undefined, `Niveau ${level.n} · ${level.title}`),
+    h('h2', undefined, `Level ${level.n} · ${level.title}`),
     h('p', undefined, level.desc),
     h(
       'p',
       undefined,
-      `Écoute la phrase, puis rejoue-la au piano. Une fausse note renvoie au début de la phrase : réécoute autant que tu veux. Après ${EAR_REVEAL_AFTER} essais ratés, la réponse s’affiche. ${EAR_ITEMS} dictées par série.`
+      `Listen to the phrase, then play it back on the piano. A wrong note sends you back to the start of the phrase: listen again as often as you like. After ${EAR_REVEAL_AFTER} missed tries, the answer shows. ${EAR_ITEMS} dictations per set.`
     ),
   );
   // The sound comes from this device: a quick test to set the volume first.
   intro.append(
-    h('p', 'setup', 'Le son sort de cet appareil : monte le volume, et désactive le mode silencieux.'),
-    button('Tester le son', 'btn', () => {
+    h('p', 'setup', 'The sound comes from this device: turn the volume up and switch silent mode off.'),
+    button('Test the sound', 'btn', () => {
       app.metronome.unlock();
       playBeats(app, [[60], [64], [67], [72]], 380);
     })
   );
   intro.append(
-    button('C’est parti', 'btn primary big', () => {
+    button('Start', 'btn primary big', () => {
       app.metronome.unlock();
       intro.remove();
       page.append(h('p', 'ear-count', ''), status, dots, feedback, sheet, names, btns);
@@ -213,9 +213,9 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
       drawDots();
       feedback.dataset.tone = 'bad';
       if (fb.wrongs >= EAR_REVEAL_AFTER) {
-        feedback.textContent = `${nameOf(fb.played)}, non.`;
+        feedback.textContent = `${nameOf(fb.played)}, no.`;
         settle(false);
-      } else feedback.textContent = `${nameOf(fb.played)} : reprends depuis le début de la phrase.`;
+      } else feedback.textContent = `${nameOf(fb.played)}: start again from the beginning of the phrase.`;
     }
   });
 

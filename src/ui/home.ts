@@ -17,33 +17,32 @@ function pianoStatus(app: App, s: MidiStatus, el: HTMLElement): void {
   el.append(h('span', 'ps-dot'), text);
   switch (s.state) {
     case 'unsupported':
-      text.textContent = 'Pas de MIDI dans ce navigateur : clavier à l’écran. Sur iPad, ouvre le site dans MIDIWeb Browser.';
+      text.textContent = 'No MIDI in this browser: on-screen keys. On the iPad, open the site in MIDIWeb Browser.';
       break;
     case 'idle':
-      text.textContent = 'Piano non connecté.';
-      el.append(button('Connecter le piano', 'btn primary small', () => void app.midi.request()));
+      text.textContent = 'Piano not connected.';
+      el.append(button('Connect the piano', 'btn primary small', () => void app.midi.request()));
       break;
     case 'asking':
-      text.textContent = 'Accepte l’accès aux appareils MIDI…';
+      text.textContent = 'Allow access to MIDI devices…';
       break;
     case 'denied':
-      text.textContent = 'Accès MIDI refusé. Autorise « Appareils MIDI » dans les réglages du site, puis :';
-      el.append(button('Réessayer', 'btn small', () => void app.midi.request()));
+      text.textContent = 'MIDI access denied. Allow “MIDI devices” in the site settings, then:';
+      el.append(button('Try again', 'btn small', () => void app.midi.request()));
       break;
     case 'ready':
       text.textContent = s.devices.length
-        ? `${s.devices.join(', ')} connecté`
-        : 'Aucun piano détecté : vérifie le Bluetooth ou le câble. Clavier à l’écran en attendant.';
+        ? `${s.devices.join(', ')} connected`
+        : 'No piano found: check Bluetooth or the cable. On-screen keys meanwhile.';
       break;
   }
 }
 
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
-const WORDS = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 
-/** "Jeudi 4 décembre". */
+/** "Thursday 4 December". */
 function today(): string {
-  const d = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  const d = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   return d.charAt(0).toUpperCase() + d.slice(1);
 }
 
@@ -71,27 +70,27 @@ export function renderHome(root: HTMLElement, app: App): () => void {
   const head = h('header', 'home-head');
   head.append(h('span', 'kicker', today()));
   const s = streak(p);
-  if (s) head.append(h('span', 'streak', s > 1 ? `${s} jours de suite` : 'Premier jour'));
-  const gear = iconButton('gear', 'Réglages', 'btn', () => app.go('#/reglages'), true);
+  if (s) head.append(h('span', 'streak', s > 1 ? `${s} days in a row` : 'Day one'));
+  const gear = iconButton('gear', 'Settings', 'btn', () => app.go('#/settings'), true);
   page.append(navDock(themeButton(app), gear), head);
 
   const hour = new Date().getHours();
   const greet = h('h1', 'greet');
-  greet.append(hour >= 18 || hour < 4 ? 'Bonsoir' : 'Bonjour', h('em', undefined, '.'));
+  greet.append(hour >= 18 || hour < 4 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon', h('em', undefined, '.'));
   const n = plan.length;
   page.append(
     greet,
-    h('p', 'greet-sub', done ? 'La séance du jour est faite. Le reste du temps est à toi, et à tes morceaux.' : `Ta séance du jour tient en ${WORDS[n] ?? n} temps, une vingtaine de minutes.`)
+    h('p', 'greet-sub', done ? 'Today’s session is done. The rest of the time is yours, and your pieces’.' : `Today’s session has ${WORDS[n] ?? n} parts, about twenty minutes.`)
   );
 
   // --- First visit: find the right level ---
   if (!p.onboarded) {
     const card = h('section', 'card hero');
     card.append(
-      h('h2', undefined, 'Bienvenue.'),
-      h('p', undefined, 'Pour commencer au bon endroit, fais le test de niveau : quelques notes à lire et à jouer, de plus en plus difficiles. Cinq minutes environ.'),
-      button('Faire le test de niveau', 'btn primary big', () => app.go('#/test')),
-      button('Commencer au début', 'btn', () => {
+      h('h2', undefined, 'Find your level'),
+      h('p', undefined, 'To start in the right place, take the level test: a few notes to read and play, harder and harder. About five minutes.'),
+      button('Take the level test', 'btn primary big', () => app.go('#/test')),
+      button('Start from the beginning', 'btn', () => {
         app.setProgress({ ...app.progress, onboarded: true });
         app.refresh();
       })
@@ -107,11 +106,11 @@ export function renderHome(root: HTMLElement, app: App): () => void {
     const label = cut > 0 ? a.label.slice(0, cut) : a.label;
     const detail = cut > 0 ? a.label.slice(cut + 3) : '';
     const li = h('li', 'plan-step');
-    li.append(h('span', 'step-num', ROMAN[i] ?? String(i + 1)), h('span', 'step-label', label), h('span', 'step-detail', detail));
+    li.append(h('span', 'step-num', String(i + 1).padStart(2, '0')), h('span', 'step-label', label), h('span', 'step-detail', detail));
     steps.append(li);
   });
   const go = h('div', 'today-go');
-  go.append(button(done ? 'Refaire une séance' : 'Commencer la séance', 'btn primary big', () => app.go('#/seance')));
+  go.append(button(done ? 'Another session' : 'Start the session', 'btn primary big', () => app.go('#/session')));
   // The piano, right where it's needed: before playing.
   const status = h('div', 'piano-status');
   const drawStatus = (st: MidiStatus) => pianoStatus(app, st, status);
@@ -119,7 +118,7 @@ export function renderHome(root: HTMLElement, app: App): () => void {
   const offMidi = app.midi.onChange(drawStatus);
   const offBus = app.bus.on((e) => {
     const t = status.querySelector('.ps-text');
-    if (t && e.on && app.midi.connected && app.midi.status.state === 'ready') t.textContent = `${app.midi.status.devices[0]} connecté · ${nameOf(e.midi)}`;
+    if (t && e.on && app.midi.connected && app.midi.status.state === 'ready') t.textContent = `${app.midi.status.devices[0]} connected · ${nameOf(e.midi)}`;
   });
   go.append(status);
   section.append(steps, go);
@@ -132,11 +131,11 @@ export function renderHome(root: HTMLElement, app: App): () => void {
   const rec = cur ? p.lessons[cur.id] : undefined;
   tiles.append(
     tile(
-      'Parcours',
-      cur ? `Leçon ${cur.number}` : 'Terminé',
-      cur ? `${cur.title}${rec?.sessions.length ? ` · ${validatedDays(rec)} / ${MASTERY.days} jours` : ''}` : `Les ${LESSONS.length} leçons sont maîtrisées.`,
+      'Path',
+      cur ? `Lesson ${cur.number}` : 'Complete',
+      cur ? `${cur.title}${rec?.sessions.length ? ` · ${validatedDays(rec)} / ${MASTERY.days} days` : ''}` : `All ${LESSONS.length} lessons mastered.`,
       mastered / LESSONS.length,
-      () => app.go('#/parcours'),
+      () => app.go('#/path'),
       'path'
     )
   );
@@ -144,28 +143,27 @@ export function renderHome(root: HTMLElement, app: App): () => void {
   const stage = piece ? p.pieces[piece.id]?.stage ?? 0 : 0;
   tiles.append(
     tile(
-      'Répertoire',
-      piece ? `Étape ${Math.min(stage + 1, PIECE_STAGES.length)} / ${PIECE_STAGES.length}` : 'À choisir',
-      piece ? `${piece.title} · ${PIECE_STAGES[stage]?.label ?? 'appris'}` : `${PIECES.length} morceaux t’attendent.`,
+      'Repertoire',
+      piece ? `Stage ${Math.min(stage + 1, PIECE_STAGES.length)} / ${PIECE_STAGES.length}` : 'Pick one',
+      piece ? `${piece.title} · ${PIECE_STAGES[stage]?.label ?? 'learnt'}` : `${PIECES.length} pieces waiting for you.`,
       piece ? stage / PIECE_STAGES.length : 0,
-      () => app.go(piece ? `#/morceau/${piece.id}` : '#/bibliotheque'),
+      () => app.go(piece ? `#/piece/${piece.id}` : '#/library'),
       'pieces-tile'
     )
   );
   const reached = Object.values(p.technique).filter((r) => r.reached).length;
-  tiles.append(tile('Technique', `${reached} / ${DRILLS.length}`, 'gammes, arpèges et accords au tempo final', reached / DRILLS.length, () => app.go('#/technique')));
+  tiles.append(tile('Technique', `${reached} / ${DRILLS.length}`, 'scales, arpeggios and chords at full tempo', reached / DRILLS.length, () => app.go('#/technique')));
   tiles.append(
-    tile('Oreille', `Niveau ${p.ear.level}`, EAR_LEVELS[p.ear.level - 1]?.title ?? '', (p.ear.level - 1) / EAR_LEVELS.length, () => app.go('#/oreille'))
+    tile('Ear', `Level ${p.ear.level}`, EAR_LEVELS[p.ear.level - 1]?.title ?? '', (p.ear.level - 1) / EAR_LEVELS.length, () => app.go('#/ear'))
   );
   page.append(tiles);
 
   // --- Quiet links ---
   const links = h('nav', 'links');
   links.append(
-    button('Mes progrès', 'btn quiet', () => app.go('#/progres')),
-    button('Bibliothèque', 'btn quiet', () => app.go('#/bibliotheque')),
-    button('Lexique français ↔ anglais', 'btn quiet', () => app.go('#/lexique')),
-    button(p.placement ? 'Refaire le test de niveau' : 'Test de niveau', 'btn quiet', () => app.go('#/test'))
+    button('Progress', 'btn quiet', () => app.go('#/progress')),
+    button('Library', 'btn quiet', () => app.go('#/library')),
+    button(p.placement ? 'Retake the level test' : 'Level test', 'btn quiet', () => app.go('#/test'))
   );
   page.append(links);
 
@@ -181,13 +179,13 @@ export function renderHome(root: HTMLElement, app: App): () => void {
 export function renderPath(root: HTMLElement, app: App): () => void {
   const p = app.progress;
   const view = h('div', 'subpage');
-  view.append(topBar(app, 'Parcours', () => app.go('#/')));
+  view.append(topBar(app, 'Path', () => app.go('#/')));
   const page = h('div', 'page');
   const mastered = LESSONS.filter((l) => lessonDone(p, l)).length;
   page.append(
-    h('p', 'kicker', `${mastered} / ${LESSONS.length} maîtrisées`),
-    h('h1', 'title', 'Le parcours'),
-    h('p', 'sub', 'Vingt-huit leçons, de la position de C au six-huit. Une leçon est maîtrisée après deux jours réussis : le lendemain compte autant que le jour même.')
+    h('p', 'kicker', `${mastered} / ${LESSONS.length} mastered`),
+    h('h1', 'title', 'The path'),
+    h('p', 'sub', `${LESSONS.length} lessons, from C position to six-eight. A lesson is mastered after two good days: the next day counts as much as the first.`)
   );
   page.append(h('div', 'list-gap'));
   const cur = currentLesson(p);
@@ -200,14 +198,14 @@ export function renderPath(root: HTMLElement, app: App): () => void {
     const meta = h('div', 'meta');
     meta.append(h('div', 't', l.title), h('div', 'd', l.goal));
     let st: string;
-    if (rec?.mastered) st = 'Maîtrisée';
-    else if (rec?.acquired) st = 'Acquise au test de niveau';
+    if (rec?.mastered) st = 'Mastered';
+    else if (rec?.acquired) st = 'Passed in the level test';
     else if (rec?.sessions.length) {
       const last = rec.sessions[rec.sessions.length - 1];
-      st = `${validatedDays(rec)} / ${MASTERY.days} jours validés · dernier essai ${percent(last.accuracy)}`;
-    } else st = l === cur ? 'À travailler maintenant' : l.mode === 'rhythm' ? 'En rythme' : 'Lecture';
+      st = `${validatedDays(rec)} / ${MASTERY.days} days passed · last run ${percent(last.accuracy)}`;
+    } else st = l === cur ? 'Up next' : l.mode === 'rhythm' ? 'In time' : 'Reading';
     meta.append(h('div', 'st', st));
-    li.append(h('div', 'num', done ? '✓' : String(l.number)), meta, button(l === cur ? 'Jouer' : 'Ouvrir', l === cur ? 'btn primary' : 'btn', () => app.go(`#/lecon/${l.id}`)));
+    li.append(h('div', 'num', done ? '✓' : String(l.number)), meta, button(l === cur ? 'Play' : 'Open', l === cur ? 'btn primary' : 'btn', () => app.go(`#/lesson/${l.id}`)));
     if (l === cur) curEl = li;
     list.append(li);
   }
@@ -222,6 +220,6 @@ export function renderPath(root: HTMLElement, app: App): () => void {
 /** The notes read least well, for the progress page. */
 export function weakNotesLine(app: App): string {
   return weakestNotes(app.progress)
-    .map((w) => `${nameOf(w.midi)} (${percent(w.stat.clean / w.stat.attempts)} juste)`)
+    .map((w) => `${nameOf(w.midi)} (${percent(w.stat.clean / w.stat.attempts)} right)`)
     .join(' · ');
 }

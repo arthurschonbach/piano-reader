@@ -89,7 +89,7 @@ ok(rs.hits === 3 && rs.missed === 1 && Math.abs(rs.accuracy - 0.75) < 1e-9, 'rhy
 ok(holdDeadline(0, 2, 1000) === 1.5 && Math.abs(holdDeadline(0, 0.5, 1000) - 0.35) < 1e-9, 'hold: a quarter of the length, at least 150 ms, may be cut');
 ok(holdVerdict(0, 2, 1.2, 1000, true) === 'short' && holdVerdict(0, 2, 1.9, 1000, true) === 'ok' && holdVerdict(0, 2, 2.4, 1000, true) === 'ok' && holdVerdict(0, 2, 2.7, 1000, true) === 'long', 'hold: short, right, a little over, too long');
 ok(holdVerdict(0, 2, 5, 1000, false) === 'ok', 'hold: the last note may be held as long as you like');
-ok(beatsText(1.5) === '1 temps ½' && beatsText(2) === '2 temps' && beatsText(0.5) === '½ temps' && beatsText(0.74) === '¾ temps', 'hold: lengths in words');
+ok(beatsText(1.5) === '1½ beats' && beatsText(2) === '2 beats' && beatsText(1) === '1 beat' && beatsText(0.5) === '½ beat' && beatsText(0.74) === '¾ beat', 'hold: lengths in words');
 
 // --- Touch: key releases and velocity ---
 const rel = new RhythmSession(buildTargets(tiny), 1000);
@@ -353,7 +353,7 @@ const gym = pieceScore(PIECES.find((p) => p.id === 'gymnopedie-1')!, 'both');
 ok(buildSteps({ ...gym, measures: [gym.measures[0]] }).some((st) => st.midis.join() === '59,62,66'), 'pieces: a chord token gives three notes struck together');
 const gymTargets = buildTargets(gym).filter((t) => t.note.staff === 0);
 ok(gymTargets.filter((t) => t.midi === 66).length === 1 && gymTargets.find((t) => t.midi === 66)!.note.tieEnd === gym.measures[11].startBeat + 3, 'pieces: a note tied over four bars is played once and held to the end');
-ok(pieceTags(PIECES.find((p) => p.id === 'gymnopedie-1')!).includes('accords') && pieceTags(PIECES.find((p) => p.id === 'prelude-do-bach')!).includes('liaisons'), 'pieces: chord and tie tags');
+ok(pieceTags(PIECES.find((p) => p.id === 'gymnopedie-1')!).includes('chords') && pieceTags(PIECES.find((p) => p.id === 'prelude-do-bach')!).includes('ties'), 'pieces: chord and tie tags');
 // Loops on the bars that went wrong.
 const lsc = pieceScore(PIECES.find((p) => p.id === 'hymne-joie')!, 'both');
 const at = (bar: number, off = 0) => lsc.measures[bar].startBeat + off;
@@ -377,7 +377,7 @@ ok(PIECES.filter((p) => p.lhClef === 'G').every((p) => pieceScore(p, 'both').cle
 ok(PIECES.length >= 20 && [2, 3, 4, 5].every((lv) => PIECES.filter((p) => p.level === lv).length >= 4) && !PIECES.some((p) => p.level < 2), `library: ${PIECES.length} pieces, levels 2 to 5, no beginner level`);
 ok(new Set(PIECES.map((p) => p.id)).size === PIECES.length, 'library: unique ids');
 const hb = PIECES.find((p) => p.id === 'joyeux-anniversaire')!;
-ok(pieceScore(hb, 'both').measures[0].length === 1 && pieceTags(hb).includes('levée') && pieceTags(hb).includes('3/4'), 'pickup bar and tags');
+ok(pieceScore(hb, 'both').measures[0].length === 1 && pieceTags(hb).includes('pickup') && pieceTags(hb).includes('3/4'), 'pickup bar and tags');
 ok(pieceScore(PIECES.find((p) => p.id === 'canon-pachelbel')!, 'rh').measures.flatMap((m) => m.notes).some((n) => n.midi === 78 && noteName(n.spell) === 'F♯'), 'sharps in piece notation');
 
 // --- Progress, mastery, reviews ---

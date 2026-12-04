@@ -12,14 +12,15 @@ export interface Settings {
 }
 
 const KEY = 'piano-reader:settings:v1';
-const DEFAULTS: Settings = { theme: 'auto', latencyMs: 0, calibrated: false, metronome: true };
+/** Phosphor (dark) unless chosen otherwise. */
+const DEFAULTS: Settings = { theme: 'dark', latencyMs: 0, calibrated: false, metronome: true };
 
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     const s = raw ? (JSON.parse(raw) as Partial<Settings>) : {};
     return {
-      theme: s.theme === 'light' || s.theme === 'dark' ? s.theme : 'auto',
+      theme: s.theme === 'light' || s.theme === 'dark' || s.theme === 'auto' ? s.theme : DEFAULTS.theme,
       latencyMs: typeof s.latencyMs === 'number' && Number.isFinite(s.latencyMs) ? Math.max(-300, Math.min(400, s.latencyMs)) : 0,
       calibrated: s.calibrated ?? false,
       metronome: s.metronome ?? DEFAULTS.metronome
@@ -48,7 +49,7 @@ export function applyTheme(choice: ThemeChoice): boolean {
   const dark = isDark(choice);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   setPalette(dark ? DARK : LIGHT);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141311' : '#f3efe6');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0d0c0a' : '#f2ecdf');
   return dark;
 }
 

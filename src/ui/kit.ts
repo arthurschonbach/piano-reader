@@ -1,0 +1,49 @@
+/**
+ * Small parts of the instrument, shared by every screen: dot-matrix
+ * readouts, LEDs, front-panel switches.
+ */
+import { h } from './dom';
+
+/**
+ * A dot-matrix figure. The unlit cells stay faintly visible behind the lit
+ * ones (every digit shown as an 8), like a real display.
+ */
+export function dm(text: string, cls = ''): HTMLSpanElement {
+  const el = h('span', `dm${cls ? ` ${cls}` : ''}`);
+  setDm(el, text);
+  return el;
+}
+
+/** Update a readout; touches the DOM only when the figure changes. */
+export function setDm(el: HTMLElement, text: string): void {
+  if (el.textContent === text) return;
+  el.textContent = text;
+  el.dataset.ghost = text.replace(/[0-9]/g, '8');
+}
+
+/** Two digits at least: "03". */
+export const pad2 = (n: number): string => String(Math.max(0, Math.round(n))).padStart(2, '0');
+
+/** A silkscreen label next to its figure. */
+export function readout(label: string, figure: HTMLElement, cls = ''): HTMLElement {
+  const el = h('span', `readout${cls ? ` ${cls}` : ''}`);
+  el.append(h('span', 'lbl-ss', label), figure);
+  return el;
+}
+
+export function led(cls = ''): HTMLElement {
+  const el = h('i', `led${cls ? ` ${cls}` : ''}`);
+  el.setAttribute('aria-hidden', 'true');
+  return el;
+}
+
+/** Marks a toggle button as a switch for assistive tech, in step with its look. */
+export function syncSwitch(b: HTMLElement, on: boolean): void {
+  b.setAttribute('role', 'switch');
+  b.setAttribute('aria-checked', String(on));
+  b.classList.toggle('on', on);
+}
+
+const motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+/** Read live (the setting can change while the app is open), from one shared query. */
+export const reducedMotion = (): boolean => !!motionQuery?.matches;

@@ -32,46 +32,46 @@ export interface Piece {
   imported?: { staves: 1 | 2; clefs: string[]; measures: Measure[]; file: string; added: string };
 }
 
-const C_BOTH = 'Position de C aux deux mains : pouce droit sur le C central (C4), auriculaire gauche sur le C3, une octave plus bas.';
+const C_BOTH = 'C position in both hands: right thumb on middle C (C4), left little finger on C3, an octave lower.';
 
 export const PIECES: Piece[] = [
   // ---------------------------------------------------------------- level 2
   {
     id: 'nouveau-monde',
-    title: 'Symphonie du Nouveau Monde (Largo)',
-    origin: 'A. Dvořák, 1893 (thème simplifié, « Goin’ Home »)',
+    title: 'New World Symphony (Largo)',
+    origin: 'A. Dvořák, 1893 (simplified theme, “Goin’ Home”)',
     level: 2,
     bpm: 56,
     keyFifths: 0,
-    setup: `${C_BOTH} Majeur droit (3) sur le E.`,
-    tips: ['Un thème lent et chantant : noire pointée (dotted quarter) puis croche, comme « taaa-ta ».', 'Laisse sonner les rondes (whole notes) jusqu’à la mesure suivante.'],
+    setup: `${C_BOTH} Right middle finger (3) on E.`,
+    tips: ['A slow, singing theme: dotted quarter then eighth, like “taaa-ta”.', 'Let the whole notes ring into the next bar.'],
     rh: 'E4dq@3 G4e@5 G4h | E4dq D4e C4h@1 | D4dq E4e G4dq E4e | D4w | E4dq G4e G4h | E4dq D4e C4h | D4q E4q D4dq C4e | C4w',
     lh: 'C3w@5 | C3w | G3w@1 | G3w | C3w | C3w | G3h C3h | C3w'
   },
   {
     id: 'hymne-joie',
-    title: 'Hymne à la joie',
-    origin: 'L. van Beethoven, 9e symphonie (thème, 1re partie)',
+    title: 'Ode to Joy',
+    origin: 'L. van Beethoven, Symphony No. 9 (theme, first part)',
     level: 2,
     bpm: 66,
     keyFifths: 0,
-    setup: `${C_BOTH} Majeur droit (3) sur le E pour commencer.`,
+    setup: `${C_BOTH} Right middle finger (3) on E to start.`,
     tips: [
-      'Mesures 4 et 8 : une noire pointée (dotted quarter, 1 temps et demi) puis une croche. Compte « 1 - et - 2 » : la croche tombe sur le « et ».',
-      'Les mesures 5 à 7 répètent les mesures 1 à 3.'
+      'Bars 4 and 8: a dotted quarter (1½ beats) then an eighth. Count “1 - and - 2”: the eighth falls on the “and”.',
+      'Bars 5 to 7 repeat bars 1 to 3.'
     ],
     rh: 'E4q@3 E4q F4q G4q | G4q F4q E4q D4q | C4q C4q D4q E4q | E4dq D4e D4h | E4q E4q F4q G4q | G4q F4q E4q D4q | C4q C4q D4q E4q | D4dq C4e C4h',
     lh: 'C3w@5 | G3w@1 | E3w@3 | G3w | C3w | G3w | E3w | G3h C3h'
   },
   {
     id: 'ah-vous-dirai-je',
-    title: 'Ah ! vous dirai-je, maman (Twinkle Twinkle)',
-    origin: 'Air traditionnel français, varié par Mozart',
+    title: 'Twinkle Twinkle Little Star',
+    origin: 'French folk tune (Ah ! vous dirai-je, maman), varied by Mozart',
     level: 2,
     bpm: 72,
     keyFifths: 0,
-    setup: `${C_BOTH} La main droite s’ouvre : pouce sur C, 4e doigt sur G, 5e sur A.`,
-    tips: ['Mesure 3 : la main revient en position de C (4e doigt sur F).', 'Les mesures 9 à 12 reprennent le début.'],
+    setup: `${C_BOTH} The right hand opens: thumb on C, finger 4 on G, finger 5 on A.`,
+    tips: ['Bar 3: the hand goes back to C position (finger 4 on F).', 'Bars 9 to 12 repeat the beginning.'],
     rh:
       'C4q@1 C4q G4q@4 G4q | A4q@5 A4q G4h@4 | F4q@4 F4q E4q E4q | D4q D4q C4h | G4q@5 G4q F4q F4q | E4q E4q D4h | ' +
       'G4q G4q F4q F4q | E4q E4q D4h | C4q@1 C4q G4q@4 G4q | A4q@5 A4q G4h | F4q@4 F4q E4q E4q | D4q D4q C4h',
@@ -80,24 +80,24 @@ export const PIECES: Piece[] = [
   {
     id: 'london-bridge',
     title: 'London Bridge',
-    origin: 'Comptine anglaise traditionnelle',
+    origin: 'Traditional English nursery rhyme',
     level: 2,
     bpm: 72,
     keyFifths: 0,
-    setup: `${C_BOTH} Main droite : 4e doigt sur G, 5e sur A.`,
-    tips: ['Ça commence par une noire pointée et une croche (« taa-ta »).', 'Mesure 7 : un saut de D à G, la main reste en place.'],
+    setup: `${C_BOTH} Right hand: finger 4 on G, finger 5 on A.`,
+    tips: ['It starts with a dotted quarter and an eighth (“taa-ta”).', 'Bar 7: a leap from D to G, the hand stays in place.'],
     rh: 'G4dq@4 A4e@5 G4q F4q@3 | E4q@2 F4q G4h | D4q@1 E4q F4h | E4q F4q G4h | G4dq A4e G4q F4q | E4q F4q G4h | D4h@1 G4h@4 | E4q@3 C4dh@1',
     lh: 'C3w@5 | C3w | G3w@1 | C3w | C3w | C3w | G3w | C3w'
   },
   {
     id: 'old-macdonald',
     title: 'Old MacDonald',
-    origin: 'Chanson populaire américaine',
+    origin: 'American folk song',
     level: 2,
     bpm: 80,
     keyFifths: -1,
-    setup: 'Main droite : pouce sur C4, 2 sur D, 3 sur F, 4 sur G, 5 sur A (la main saute le E). Main gauche : 2e doigt sur F3, auriculaire sur C3.',
-    tips: ['En F majeur (F major), l’armure a un B♭… mais ce morceau ne contient aucun B : bonne occasion de regarder l’armure sans piège.', 'Mesure 4 : une blanche pointée (dotted half, 3 temps) puis une noire.'],
+    setup: 'Right hand: thumb on C4, 2 on D, 3 on F, 4 on G, 5 on A (the hand skips E). Left hand: finger 2 on F3, little finger on C3.',
+    tips: ['In F major the key signature has a B♭… but this piece has no B at all: a good chance to read the key signature with no trap.', 'Bar 4: a dotted half note (3 beats) then a quarter.'],
     rh: 'F4q@3 F4q F4q C4q@1 | D4q@2 D4q C4h | A4q@5 A4q G4q@4 G4q | F4dh@3 C4q@1 | F4q F4q F4q C4q | D4q D4q C4h | A4q A4q G4q G4q | F4w',
     lh: 'F3w@2 | F3w | F3h C3h@5 | F3w | F3w | F3w | F3h C3h | F3w'
   },
@@ -105,16 +105,16 @@ export const PIECES: Piece[] = [
   // ---------------------------------------------------------------- level 3
   {
     id: 'jingle-bells',
-    title: 'Jingle Bells (refrain)',
+    title: 'Jingle Bells (chorus)',
     origin: 'J. Pierpont, 1857',
     level: 3,
     bpm: 72,
     keyFifths: 0,
-    setup: `${C_BOTH} Majeur droit (3) sur le E.`,
+    setup: `${C_BOTH} Right middle finger (3) on E.`,
     tips: [
-      'Mesure 3 : E, G puis C : la main ne bouge pas, seuls les doigts changent (3, 5, 1).',
-      'Les mesures 9 à 12 reprennent le début : seule la fin change.',
-      'Mesure 6 : deux croches à la fin, « 4 et ».'
+      'Bar 3: E, G then C: the hand doesn’t move, only the fingers change (3, 5, 1).',
+      'Bars 9 to 12 repeat the beginning: only the ending changes.',
+      'Bar 6: two eighths at the end, “4 and”.'
     ],
     rh:
       'E4q@3 E4q E4h | E4q E4q E4h | E4q G4q@5 C4dq@1 D4e | E4w | F4q F4q F4dq F4e | F4q E4q E4q E4e E4e | E4q D4q D4q E4q | D4h G4h | ' +
@@ -123,34 +123,34 @@ export const PIECES: Piece[] = [
   },
   {
     id: 'joyeux-anniversaire',
-    title: 'Joyeux anniversaire (Happy Birthday)',
-    origin: 'M. et P. Hill, 1893 (domaine public)',
+    title: 'Happy Birthday',
+    origin: 'M. and P. Hill, 1893 (public domain)',
     level: 3,
     bpm: 90,
     keyFifths: -1,
     time: [3, 4],
     pickup: 1,
-    setup: 'Main droite : pouce sur C4. Main gauche : 2e doigt sur F3.',
+    setup: 'Right hand: thumb on C4. Left hand: finger 2 on F3.',
     tips: [
-      'Mesure à 3 temps (3/4, three-four time) : compte « 1, 2, 3 ».',
-      'Ça commence par une levée (pickup) : deux croches avant la première barre de mesure.',
-      'Ligne 3 : la main droite monte jusqu’au C5, puis l’armure t’impose un B♭ (B flat).'
+      'Three beats in a bar (3/4): count “1, 2, 3”.',
+      'It starts with a pickup: two eighths before the first bar line.',
+      'Line 3: the right hand climbs to C5, then the key signature gives you a B♭.'
     ],
     rh: 'C4de@1 C4s | D4q@2 C4q F4q@4 | E4h@3 C4de@1 C4s | D4q C4q G4q@5 | F4h@4 C4de@1 C4s | C5q@5 A4q@3 F4q@1 | E4q D4q Bb4de@4 Bb4s | A4q@3 F4q@1 G4q@2 | F4dh@1',
     lh: 'rq | F3dh@2 | C3dh@5 | C3dh | F3dh@2 | F3dh | Bb2dh | C3dh | F3dh'
   },
   {
     id: 'canon-pachelbel',
-    title: 'Canon de Pachelbel (thème)',
-    origin: 'J. Pachelbel, vers 1680 (version simplifiée)',
+    title: 'Pachelbel’s Canon (theme)',
+    origin: 'J. Pachelbel, c. 1680 (simplified)',
     level: 3,
     bpm: 60,
     keyFifths: 2,
-    setup: 'Ré majeur (D major), deux dièses : F♯ et C♯. Main droite autour du D5, main gauche dans le grave (D2 à D3).',
+    setup: 'D major, two sharps: F♯ and C♯. Right hand around D5, left hand low (D2 to D3).',
     tips: [
-      'La basse (bass line) descend : D, A, B, F♯, G, D, G, A. C’est la même 8 notes en boucle tout le morceau.',
-      'Armure à deux dièses : tous les F et tous les C sont dièses.',
-      'La main gauche fait de grands écarts : regarde le clavier entre deux notes si besoin.'
+      'The bass line goes down: D, A, B, F♯, G, D, G, A. The same 8 notes loop through the whole piece.',
+      'Key signature with two sharps: every F and every C is sharp.',
+      'The left hand makes wide leaps: look at the keys between two notes if you need to.'
     ],
     rh: 'F#5h@5 E5h@4 | D5h@3 C#5h@2 | B4h@2 A4h@1 | B4h@2 C#5h@3 | F#5h@5 E5h@4 | D5h@3 C#5h@2 | B4h@2 A4h@1 | B4h@2 C#5h@3 | D5w@4',
     lh: 'D3h@1 A2h@4 | B2h@3 F#2h@5 | G2h@4 D2h@5 | G2h@3 A2h@2 | D3h@1 A2h@4 | B2h@3 F#2h@5 | G2h@4 D2h@5 | G2h@3 A2h@2 | D3w@1'
@@ -158,17 +158,17 @@ export const PIECES: Piece[] = [
   {
     id: 'greensleeves',
     title: 'Greensleeves',
-    origin: 'Chanson anglaise traditionnelle (XVIe siècle) · main gauche écrite pour l’app',
+    origin: 'Traditional English song (16th century) · left hand written for the app',
     level: 3,
     bpm: 100,
     keyFifths: 0,
     time: [3, 4],
     pickup: 1,
-    setup: 'La mineur (A minor) : pas d’armure, mais des G♯ et un F♯ écrits devant les notes. Main droite : pouce sur le A4 au-dessus du C central.',
+    setup: 'A minor: no key signature, but G♯ and F♯ written before the notes. Right hand: thumb on A4 above middle C.',
     tips: [
-      'Le rythme « noire pointée, croche, noire » revient sans cesse : compte « 1 — 2 et 3 ».',
-      'Le G est tantôt naturel (mesures 4 et 12), tantôt dièse (mesures 6, 7 et 14) : lis bien chaque altération.',
-      'Main gauche : une seule note par mesure, la basse de l’accord.'
+      'The rhythm “dotted quarter, eighth, quarter” keeps coming back: count “1 — 2 and 3”.',
+      'G is sometimes natural (bars 4 and 12), sometimes sharp (bars 6, 7 and 14): read every accidental.',
+      'Left hand: one note per bar, the bass of the chord.'
     ],
     rh:
       'A4q@1 | C5h@2 D5q@3 | E5dq@4 F5e@5 E5q@4 | D5h B4q | G4dq A4e B4q | C5h A4q | A4dq G#4e A4q | B4h G#4q | E4h A4q | ' +
@@ -177,17 +177,17 @@ export const PIECES: Piece[] = [
   },
   {
     id: 'schumann-melodie',
-    title: 'Mélodie (Album pour la jeunesse n°1)',
-    origin: 'R. Schumann, op. 68 n°1 · d’après l’édition Mutopia Project, reprises écrites',
+    title: 'Melody (Album for the Young No. 1)',
+    origin: 'R. Schumann, Op. 68 No. 1 · after the Mutopia Project edition, repeats written out',
     level: 3,
     bpm: 72,
     lhClef: 'G',
     keyFifths: 0,
-    setup: 'Do majeur. Les deux mains en clé de sol, comme dans l’original : main gauche autour du C4, main droite au-dessus.',
+    setup: 'C major. Both hands in the treble clef, as in the original: left hand around C4, right hand above.',
     tips: [
-      'La main droite chante en noires, legato ; la main gauche l’accompagne en croches régulières, plus doucement.',
-      'La main gauche est écrite en clé de sol : lis-la comme la droite, une octave plus bas.',
-      'Les mesures 1-4 sont jouées deux fois, puis les mesures 9-16 deux fois.'
+      'The right hand sings in quarter notes, legato; the left accompanies in even eighths, softer.',
+      'The left hand is written in the treble clef: read it like the right, an octave lower.',
+      'Bars 1-4 are played twice, then bars 9-16 twice.'
     ],
     rh:
       'E5q D5q C5q B4q | A4e C5e B4e D5e C5q G4q | G5q F5q E5q C5q | B4q F#4+A4q G4q rq | E5q D5q C5q B4q | A4e C5e B4e D5e C5q G4q | G5q F5q E5q C5q | B4q F#4+A4q G4q rq | ' +
@@ -201,16 +201,16 @@ export const PIECES: Piece[] = [
   // ---------------------------------------------------------------- level 4
   {
     id: 'hymne-joie-complet',
-    title: 'Hymne à la joie (complet)',
-    origin: 'L. van Beethoven, 9e symphonie',
+    title: 'Ode to Joy (complete)',
+    origin: 'L. van Beethoven, Symphony No. 9',
     level: 4,
     bpm: 80,
     keyFifths: 0,
-    setup: `${C_BOTH} Mesure 12 : la main droite descend au G3 sous le C central.`,
+    setup: `${C_BOTH} Bar 12: the right hand drops to G3 below middle C.`,
     tips: [
-      'Partie du milieu (mesures 9 à 12) : des croches et un saut vers le grave.',
-      'La main gauche bouge plus que dans la version simple : une blanche par demi-mesure.',
-      'Les 4 dernières mesures sont exactement la fin de la première partie.'
+      'Middle section (bars 9 to 12): eighths and a leap down.',
+      'The left hand moves more than in the simple version: one half note per half bar.',
+      'The last 4 bars are exactly the end of the first part.'
     ],
     rh:
       'E4q@3 E4q F4q G4q | G4q F4q E4q D4q | C4q C4q D4q E4q | E4dq D4e D4h | E4q E4q F4q G4q | G4q F4q E4q D4q | C4q C4q D4q E4q | D4dq C4e C4h | ' +
@@ -222,16 +222,16 @@ export const PIECES: Piece[] = [
   // ---------------------------------------------------------------- level 5,
   {
     id: 'prelude-do-bach',
-    title: 'Prélude en C (début)',
-    origin: 'J.-S. Bach, Clavier bien tempéré I, BWV 846 · 4 premières mesures, d’après l’édition Mutopia Project',
+    title: 'Prelude in C (opening)',
+    origin: 'J. S. Bach, Well-Tempered Clavier I, BWV 846 · first 4 bars, after the Mutopia Project edition',
     level: 4,
     bpm: 60,
     keyFifths: 0,
-    setup: 'Main gauche autour du C central (lue en clé de fa, au-dessus de la portée), main droite : pouce sur le G4.',
+    setup: 'Left hand around middle C (read in the bass clef, above the staff), right hand: thumb on G4.',
     tips: [
-      'Chaque demi-mesure est un accord brisé en doubles croches : la main gauche joue les deux notes graves, la main droite les trois aiguës, deux fois.',
-      'Dans l’original, la note la plus grave est tenue toute la demi-mesure : garde-la enfoncée pendant que la main droite joue.',
-      'Les accords : C, Ré mineur sur C, G7 sur B, puis C. Lis chaque accord d’un coup avant la mesure.'
+      'Each half bar is a broken chord in sixteenths: the left hand plays the two low notes, the right hand the three high ones, twice.',
+      'In the original the lowest note is held for the whole half bar: keep it down while the right hand plays.',
+      'The chords: C, D minor over C, G7 over B, then C. Read each chord at a glance before the bar.'
     ],
     rh:
       're G4s C5s E5s G4s C5s E5s re G4s C5s E5s G4s C5s E5s | re A4s D5s F5s A4s D5s F5s re A4s D5s F5s A4s D5s F5s | re G4s D5s F5s G4s D5s F5s re G4s D5s F5s G4s D5s F5s | re G4s C5s E5s G4s C5s E5s re G4s C5s E5s G4s C5s E5s',
@@ -240,19 +240,19 @@ export const PIECES: Piece[] = [
   },
   {
     id: 'lettre-a-elise',
-    title: 'Lettre à Élise (thème)',
-    origin: 'L. van Beethoven, Für Elise, WoO 59 · d’après l’édition Mutopia Project (dernière mesure ajoutée pour finir sur A)',
+    title: 'Für Elise (theme)',
+    origin: 'L. van Beethoven, Für Elise, WoO 59 · after the Mutopia Project edition (last bar added to end on A)',
     level: 4,
     bpm: 63,
     keyFifths: 0,
     time: [3, 8],
     pickup: 0.5,
-    setup: 'La mineur. Main droite : le E5 est le dernier interligne en haut de la clé de sol ; le D♯ est la touche noire juste à gauche.',
+    setup: 'A minor. Right hand: E5 is the top space of the treble clef; D♯ is the black key just to the left.',
     tips: [
-      'Mesure à 3/8 : trois croches par mesure, presque tout en doubles croches. Compte « 1 et 2 et 3 et ».',
-      'Ça commence par une levée de deux doubles croches (E-D♯) avant la première barre de mesure.',
-      'Les deux mains se passent le relais : la main gauche monte l’accord (A-E-A ou E-E-G♯), la droite continue.',
-      'Dans l’original, ces 8 mesures sont jouées deux fois avant la partie centrale.'
+      '3/8 time: three eighths per bar, nearly all in sixteenths. Count “1 and 2 and 3 and”.',
+      'It starts with a pickup of two sixteenths (E-D♯) before the first bar line.',
+      'The hands hand over to each other: the left hand climbs the chord (A-E-A or E-E-G♯), the right carries on.',
+      'In the original these 8 bars are played twice before the middle section.'
     ],
     rh:
       'E5s D#5s | E5s D#5s E5s B4s D5s C5s | A4e rs C4s E4s A4s | B4e rs E4s G#4s B4s | C5e rs E4s E5s D#5s | E5s D#5s E5s B4s D5s C5s | A4e rs C4s E4s A4s | B4e rs E4s C5s B4s | ' +
@@ -263,18 +263,18 @@ export const PIECES: Piece[] = [
   },
   {
     id: 'gymnopedie-1',
-    title: 'Gymnopédie n°1 (début)',
+    title: 'Gymnopédie No. 1 (opening)',
     origin: 'E. Satie, 1888',
     level: 4,
     bpm: 66,
     keyFifths: 2,
     time: [3, 4],
-    setup: 'Ré majeur à l’armure (F♯ et C♯). Main gauche : auriculaire sur le G2, puis un saut vers l’accord au-dessus du C3.',
+    setup: 'D major key signature (F♯ and C♯). Left hand: little finger on G2, then a leap to the chord above C3.',
     tips: [
-      'Quatre mesures d’introduction à la main gauche seule : une basse grave, puis un accord. G, puis D, en alternance, du début à la fin.',
-      'Le saut de la main gauche est le cœur du morceau : regarde l’accord suivant pendant que tu joues la basse.',
-      'La mélodie arrive mesure 5, très calme. Le F♯ final est tenu quatre mesures : ne le rejoue pas.',
-      '« Lent et douloureux », dit Satie : aucune précipitation, laisse sonner.'
+      'Four bars of introduction in the left hand alone: a low bass, then a chord. G, then D, in turn, from start to end.',
+      'The left-hand leap is the heart of the piece: look at the next chord while you play the bass.',
+      'The melody arrives in bar 5, very calm. The final F♯ is held for four bars: don’t play it again.',
+      '“Slow and sorrowful”, says Satie: no rushing, let it ring.'
     ],
     rh: 'rdh | rdh | rdh | rdh | rq F#5q A5q | G5q F#5q C#5q | B4q C#5q D5q | A4dh | F#4dh~ | F#4dh~ | F#4dh~ | F#4dh',
     lh:
@@ -283,18 +283,18 @@ export const PIECES: Piece[] = [
   },
   {
     id: 'schumann-petite-piece',
-    title: 'Petite pièce (Album pour la jeunesse n°5)',
-    origin: 'R. Schumann, op. 68 n°5 · d’après l’édition Mutopia Project',
+    title: 'Little Piece (Album for the Young No. 5)',
+    origin: 'R. Schumann, Op. 68 No. 5 · after the Mutopia Project edition',
     level: 4,
     bpm: 80,
     lhClef: 'G',
     keyFifths: 0,
     pickup: 3,
-    setup: 'Do majeur. Main gauche en clé de sol (comme dans l’original), autour du C4.',
+    setup: 'C major. Left hand in the treble clef (as in the original), around C4.',
     tips: [
-      'Ça commence par une levée de trois temps.',
-      'La main gauche alterne sans arrêt une note grave et un G aigu : garde le pouce sur le G.',
-      'La mélodie avance en noires : fais-la ressortir au-dessus des croches.'
+      'It starts with a three-beat pickup.',
+      'The left hand keeps alternating a low note and a high G: keep the thumb on G.',
+      'The melody moves in quarter notes: bring it out above the eighths.'
     ],
     rh:
       'rq E5q F5q | G5q A5q D5q E5q | F5h C5q D5q | E5q E5q D5q A4q | C5q B4q E5q F5q | G5q A5q D5q E5q | F5h C5q D5q | E5q E5q D5q B4q | ' +
@@ -309,17 +309,17 @@ export const PIECES: Piece[] = [
   },
   {
     id: 'schumann-marche',
-    title: 'Marche militaire (Album pour la jeunesse n°2)',
-    origin: 'R. Schumann, op. 68 n°2 · d’après l’édition Mutopia Project, sans les reprises',
+    title: 'Soldier’s March (Album for the Young No. 2)',
+    origin: 'R. Schumann, Op. 68 No. 2 · after the Mutopia Project edition, without the repeats',
     level: 4,
     bpm: 96,
     keyFifths: 1,
     time: [2, 4],
-    setup: 'Sol majeur (un dièse, F♯). Mesure à 2/4. Main droite sur des accords de deux ou trois notes.',
+    setup: 'G major (one sharp, F♯). 2/4 time. Right hand on chords of two or three notes.',
     tips: [
-      'Rythme pointé : croche pointée et double croche, puis croche. Compte « 1 et 2 et ».',
-      'Chaque accord est suivi d’un demi-soupir : joue court et net, comme une marche.',
-      'Les notes des accords doivent tomber exactement ensemble.'
+      'Dotted rhythm: dotted eighth and sixteenth, then an eighth. Count “1 and 2 and”.',
+      'Every chord is followed by an eighth rest: play short and crisp, like a march.',
+      'The notes of each chord must land exactly together.'
     ],
     rh:
       'G4+B4de G4+C5s G4+D5e re | G4+E5e re G4+D5e re | F#4+C5e re G4+B4e re | F#4+A4e re G4e re | G4+B4de G4+C5s G4+D5e re | G4+E5e re G4+D5e re | E5+G5e re D5+F#5e re | C#5+E5e re D5e re | ' +
@@ -333,18 +333,18 @@ export const PIECES: Piece[] = [
   // ---------------------------------------------------------------- level 5
   {
     id: 'menuet-sol',
-    title: 'Menuet en sol (Minuet in G)',
-    origin: 'C. Petzold, vers 1725 (Petit livre d’Anna Magdalena Bach, BWV Anh. 114) · d’après l’édition Mutopia Project, ornements omis',
+    title: 'Minuet in G',
+    origin: 'C. Petzold, c. 1725 (Anna Magdalena Bach Notebook, BWV Anh. 114) · after the Mutopia Project edition, ornaments left out',
     level: 5,
     bpm: 84,
     keyFifths: 1,
     time: [3, 4],
-    setup: 'Sol majeur (G major) : un dièse, F♯. Main droite : 5e doigt sur D5 pour commencer, pouce sur G4.',
+    setup: 'G major: one sharp, F♯. Right hand: finger 5 on D5 to start, thumb on G4.',
     tips: [
-      'Mesure à 3 temps (3/4) : un menuet est une danse, appuie un peu le premier temps.',
-      'Des croches (eighth notes) presque partout : travaille d’abord mains séparées, très lentement.',
-      'Mesure 3 : la main se déplace (3e doigt sur E5, puis pouce sur C5).',
-      'Mesures 9 à 16 : comme 1 à 8, avec une fin différente.'
+      'Three beats in a bar (3/4): a minuet is a dance, lean a little on the first beat.',
+      'Eighth notes nearly everywhere: practise hands apart first, very slowly.',
+      'Bar 3: the hand moves (finger 3 on E5, then thumb on C5).',
+      'Bars 9 to 16: like 1 to 8, with a different ending.'
     ],
     rh:
       'D5q@5 G4e@1 A4e B4e C5e | D5q G4q G4q | E5q@3 C5e@1 D5e E5e F#5e | G5q@5 G4q G4q | C5q@4 D5e C5e B4e A4e | B4q@3 C5e B4e A4e G4e | F#4q@1 G4e A4e B4e G4e | A4dh | ' +
@@ -353,17 +353,17 @@ export const PIECES: Piece[] = [
   },
   {
     id: 'menuet-sol-mineur',
-    title: 'Menuet en sol mineur',
-    origin: 'C. Petzold (Petit livre d’Anna Magdalena Bach, BWV Anh. 115) · d’après l’édition Mutopia Project, ornements omis',
+    title: 'Minuet in G minor',
+    origin: 'C. Petzold (Anna Magdalena Bach Notebook, BWV Anh. 115) · after the Mutopia Project edition, ornaments left out',
     level: 5,
     bpm: 84,
     keyFifths: -2,
     time: [3, 4],
-    setup: 'Sol mineur (G minor) : deux bémols à l’armure, B♭ et E♭. Main droite au-dessus du C5, main gauche autour du G3.',
+    setup: 'G minor: two flats in the key signature, B♭ and E♭. Right hand above C5, left hand around G3.',
     tips: [
-      'Le pendant mineur du célèbre Menuet en sol : même forme, deux parties de 16 mesures.',
-      'Le F♯ (sensible de sol mineur) est écrit devant les notes : il n’est pas à l’armure.',
-      'La première partie finit en B♭ majeur (mesure 16), la seconde revient en sol mineur.'
+      'The minor companion of the famous Minuet in G: same form, two parts of 16 bars.',
+      'F♯ (the leading note of G minor) is written before the notes: it isn’t in the key signature.',
+      'The first part ends in B♭ major (bar 16), the second goes back to G minor.'
     ],
     rh:
       'Bb5q A5q G5q | A5q D5q D5q | G5q G4e A4e Bb4e C5e | D5dh | Eb5q F5e Eb5e D5e C5e | D5q Eb5e D5e C5e Bb4e | C5q D5e C5e Bb4e C5e | A4dh | ' +
@@ -378,18 +378,18 @@ export const PIECES: Piece[] = [
   },
   {
     id: 'schumann-cavalier',
-    title: 'Le Cavalier sauvage (Album pour la jeunesse n°8)',
-    origin: 'R. Schumann, op. 68 n°8 · d’après l’édition Mutopia Project, sans les reprises',
+    title: 'The Wild Horseman (Album for the Young No. 8)',
+    origin: 'R. Schumann, Op. 68 No. 8 · after the Mutopia Project edition, without the repeats',
     level: 5,
     bpm: 96,
     keyFifths: 0,
     time: [6, 8],
     pickup: 0.5,
-    setup: 'La mineur. Mesure à 6/8. Main droite autour du A4, main gauche une octave plus bas.',
+    setup: 'A minor. 6/8 time. Right hand around A4, left hand an octave lower.',
     tips: [
-      '6/8 rapide : sens deux grands temps par mesure, au galop.',
-      'Ça commence par une levée d’une croche (E).',
-      'Au milieu (mesures 17 à 24), la mélodie passe à la main gauche pendant que la droite joue des accords en F majeur.'
+      'Fast 6/8: feel two big beats per bar, at a gallop.',
+      'It starts with a one-eighth pickup (E).',
+      'In the middle (bars 17 to 24), the melody moves to the left hand while the right plays chords in F major.'
     ],
     rh:
       'E4e | A4e E4e A4e C5e A4e C5e | E5e C5e F5e E5e C5e A4e | B4e G#4e C5e B4e G#4e E4e | A4e E4e C5e B4e re E4e | A4e E4e A4e C5e A4e C5e | E5e C5e F5e E5e C5e A4e | B4e G#4e C5e B4e G#4e E4e | ' +
@@ -404,17 +404,17 @@ export const PIECES: Piece[] = [
   },
   {
     id: 'burgmuller-arabesque',
-    title: 'Arabesque (25 études op. 100 n°2)',
-    origin: 'F. Burgmüller, op. 100 n°2 · d’après l’édition Mutopia Project, sans les reprises',
+    title: 'Arabesque (25 Études Op. 100 No. 2)',
+    origin: 'F. Burgmüller, Op. 100 No. 2 · after the Mutopia Project edition, without the repeats',
     level: 5,
     bpm: 88,
     keyFifths: 0,
     time: [2, 4],
-    setup: 'La mineur. Mesure à 2/4. Main droite : pouce sur le A4 pour le premier groupe de doubles croches.',
+    setup: 'A minor. 2/4 time. Right hand: thumb on A4 for the first group of sixteenths.',
     tips: [
-      'Deux mesures d’introduction à la main gauche seule, puis les traits de doubles croches à droite.',
-      'Chaque groupe de quatre doubles croches finit sur une croche courte : lève la main légèrement.',
-      'Au milieu, les traits passent à la main gauche.'
+      'Two bars of introduction in the left hand alone, then the sixteenth-note runs on the right.',
+      'Each group of four sixteenths ends on a short eighth: lift the hand slightly.',
+      'In the middle, the runs move to the left hand.'
     ],
     rh:
       'rh | rh | A4s B4s C5s B4s A4e re | A4s B4s C5s D5s E5e re | D5s E5s F5s G5s A5e re | A5s B5s C6s D6s E6e re | re E5e E5e F5e | D5e re D5q~ | ' +
@@ -429,15 +429,15 @@ export const PIECES: Piece[] = [
   },
   {
     id: 'burgmuller-progres',
-    title: 'Progrès (25 études op. 100 n°6)',
-    origin: 'F. Burgmüller, op. 100 n°6 · d’après l’édition Mutopia Project, avec le da capo',
+    title: 'Progress (25 Études Op. 100 No. 6)',
+    origin: 'F. Burgmüller, Op. 100 No. 6 · after the Mutopia Project edition, with the da capo',
     level: 5,
     bpm: 80,
     keyFifths: 0,
-    setup: 'Do majeur. Les deux mains commencent sur le E et le C, en gammes parallèles.',
+    setup: 'C major. Both hands start on E and C, in parallel scales.',
     tips: [
-      'Gammes en doubles croches aux deux mains : passages du pouce comme dans la section Technique.',
-      'Après la mesure 16, on reprend du début jusqu’à « Fine » (mesure 8) : c’est écrit ici en entier.'
+      'Sixteenth-note scales in both hands: thumb crossings as in the Technique section.',
+      'After bar 16, go back to the start until “Fine” (bar 8): written out in full here.'
     ],
     rh:
       'E4e F4s G4s A4s B4s C5s D5s E5e B4e C5e A4e | G4e A4s B4s C5s D5s E5s F5s G5e F#5e G5e E5e | F5e D6e D5e B5e B4e G5e F5e D5e | C5+E5w | E4e F4s G4s A4s B4s C5s D5s E5e B4e C5e A4e | G4e A4s B4s C5s D5s E5s F5s G5e F#5e G5e E5e | F5e D6e D5e B5e B4e G5e F5e D5e | C5e D5s E5s F5s G5s A5s B5s C6q rq | ' +
@@ -591,30 +591,30 @@ export function pieceTags(p: Piece): string[] {
   if (p.imported) {
     const ns = p.imported.measures.flatMap((m) => m.notes).filter((n) => !n.rest);
     const out: string[] = [];
-    if (p.keyFifths > 0) out.push(`${p.keyFifths} dièse${p.keyFifths > 1 ? 's' : ''}`);
-    if (p.keyFifths < 0) out.push(`${-p.keyFifths} bémol${p.keyFifths < -1 ? 's' : ''}`);
+    if (p.keyFifths > 0) out.push(`${p.keyFifths} sharp${p.keyFifths > 1 ? 's' : ''}`);
+    if (p.keyFifths < 0) out.push(`${-p.keyFifths} flat${p.keyFifths < -1 ? 's' : ''}`);
     if (p.time && p.time[0] !== 4) out.push(`${p.time[0]}/${p.time[1]}`);
-    if (p.pickup) out.push('levée');
-    if (ns.some((n) => n.base <= 0.5)) out.push(n16(ns) ? 'doubles croches' : 'croches');
-    if (ns.some((n) => n.dots)) out.push('notes pointées');
-    if (ns.some((n) => n.chord)) out.push('accords');
-    if (ns.some((n) => n.tieStart)) out.push('liaisons');
-    if (p.imported.staves === 1) out.push('une seule portée');
+    if (p.pickup) out.push('pickup');
+    if (ns.some((n) => n.base <= 0.5)) out.push(n16(ns) ? 'sixteenths' : 'eighths');
+    if (ns.some((n) => n.dots)) out.push('dotted notes');
+    if (ns.some((n) => n.chord)) out.push('chords');
+    if (ns.some((n) => n.tieStart)) out.push('ties');
+    if (p.imported.staves === 1) out.push('one staff');
     return out;
   }
   const toks = [...parseHand(p.rh), ...parseHand(p.lh)].flat();
   const tags: string[] = [];
-  if (p.keyFifths > 0) tags.push(`${p.keyFifths} dièse${p.keyFifths > 1 ? 's' : ''}`);
-  if (p.keyFifths < 0) tags.push(`${-p.keyFifths} bémol${p.keyFifths < -1 ? 's' : ''}`);
+  if (p.keyFifths > 0) tags.push(`${p.keyFifths} sharp${p.keyFifths > 1 ? 's' : ''}`);
+  if (p.keyFifths < 0) tags.push(`${-p.keyFifths} flat${p.keyFifths < -1 ? 's' : ''}`);
   if (p.time && p.time[0] !== 4) tags.push(`${p.time[0]}/${p.time[1]}`);
-  if (p.pickup) tags.push('levée');
-  if (toks.some((t) => t.dur === 0.5)) tags.push('croches');
-  if (toks.some((t) => t.dur === 1.5 || t.dur === 3)) tags.push('notes pointées');
-  if (toks.some((t) => t.with?.length)) tags.push('accords');
-  if (toks.some((t) => t.tie)) tags.push('liaisons');
+  if (p.pickup) tags.push('pickup');
+  if (toks.some((t) => t.dur === 0.5)) tags.push('eighths');
+  if (toks.some((t) => t.dur === 1.5 || t.dur === 3)) tags.push('dotted notes');
+  if (toks.some((t) => t.with?.length)) tags.push('chords');
+  if (toks.some((t) => t.tie)) tags.push('ties');
   const rhMidis = parseHand(p.rh).flat().map((t) => t.midi).filter((m): m is number => m !== null);
   const span = Math.max(...rhMidis) - Math.min(...rhMidis);
-  if (span > 9) tags.push('la main se déplace');
+  if (span > 9) tags.push('hand moves');
   return tags;
 }
 
@@ -629,11 +629,11 @@ export interface PieceStage {
 }
 
 export const PIECE_STAGES: PieceStage[] = [
-  { id: 'md', label: 'Main droite seule', hands: 'rh', mode: 'wait' },
-  { id: 'mg', label: 'Main gauche seule', hands: 'lh', mode: 'wait' },
-  { id: 'ensemble', label: 'Mains ensemble, sans tempo', hands: 'both', mode: 'wait' },
-  { id: 'lent', label: 'Mains ensemble, tempo lent', hands: 'both', mode: 'rhythm', tempo: 0.75 },
-  { id: 'tempo', label: 'Mains ensemble, au tempo', hands: 'both', mode: 'rhythm', tempo: 1 }
+  { id: 'md', label: 'Right hand alone', hands: 'rh', mode: 'wait' },
+  { id: 'mg', label: 'Left hand alone', hands: 'lh', mode: 'wait' },
+  { id: 'ensemble', label: 'Hands together, no tempo', hands: 'both', mode: 'wait' },
+  { id: 'lent', label: 'Hands together, slow tempo', hands: 'both', mode: 'rhythm', tempo: 0.75 },
+  { id: 'tempo', label: 'Hands together, at tempo', hands: 'both', mode: 'rhythm', tempo: 1 }
 ];
 
 /**
@@ -683,7 +683,7 @@ export function excerptScore(score: Score, a: number, b: number): Score {
   }));
   const last = measures[measures.length - 1];
   for (const n of last.notes) if (n.tieStart && n.beat + n.dur >= last.startBeat + last.length - 1e-9) n.tieStart = false;
-  const out: Score = { ...score, title: `${score.title} · mesures ${measures[0].label}–${last.label}`, measures };
+  const out: Score = { ...score, title: `${score.title} · bars ${measures[0].label}–${last.label}`, measures };
   computeTies(out);
   return out;
 }

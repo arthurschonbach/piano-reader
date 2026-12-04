@@ -23,25 +23,25 @@ export interface Palette {
   labelHalo: string;
 }
 
-/* Ink on ivory, like an engraved edition. Colour is kept for the playing. */
+/* Print: ink on paper, the engraved edition. The signal (amber, darkened for paper) marks the note to play. */
 export const LIGHT: Palette = {
-  paper: '#f3efe6', ink: '#1c1a17', played: '#c8c1b3', rest: '#2a2722', restPlayed: '#d8d2c5',
-  staff: '#d2cbbd', bar: '#a49c8d', accent: '#1c1a17', good: '#2f7d5b', early: '#3466c9', late: '#c98425', bad: '#c2412f',
-  halo: 'rgba(28,26,23,0.075)', haloBad: 'rgba(194,65,47,0.13)', labelHalo: 'rgba(243,239,230,0.94)'
+  paper: '#f2ecdf', ink: '#1b1813', played: '#bdb4a2', rest: '#2a2722', restPlayed: '#cfc7b6',
+  staff: '#bfb6a3', bar: '#958c7a', accent: '#a65800', good: '#2c7343', early: '#22609f', late: '#9c2e79', bad: '#b8301c',
+  halo: 'rgba(166,88,0,0.12)', haloBad: 'rgba(184,48,28,0.14)', labelHalo: 'rgba(242,236,223,0.94)'
 };
 
-/* The same page by lamplight. */
+/* Phosphor: the engraving in cream on a warm black; amber for what is played now. */
 export const DARK: Palette = {
-  paper: '#141311', ink: '#ece6da', played: '#55504a', rest: '#d9d2c4', restPlayed: '#3f3b36',
-  staff: '#3a3631', bar: '#6f685e', accent: '#ece6da', good: '#5cc08f', early: '#7ea9ff', late: '#e8a54b', bad: '#f06a55',
-  halo: 'rgba(236,230,218,0.09)', haloBad: 'rgba(240,106,85,0.18)', labelHalo: 'rgba(20,19,17,0.94)'
+  paper: '#0d0c0a', ink: '#f1e9d6', played: '#5c564a', rest: '#e6ddc8', restPlayed: '#45403a',
+  staff: '#4d483e', bar: '#7d7565', accent: '#ffb340', good: '#9bd38a', early: '#78bff0', late: '#e483c6', bad: '#ff6a55',
+  halo: 'rgba(255,179,64,0.16)', haloBad: 'rgba(255,106,85,0.2)', labelHalo: 'rgba(13,12,10,0.94)'
 };
 
-let P: Palette = LIGHT;
+let P: Palette = DARK;
 
-/** Bar numbers and labels: the app's serif when loaded, else the system's. */
-const NUM_FONT = '"Instrument Serif", Georgia, serif';
-const UI_FONT = '"Geist Variable", system-ui, sans-serif';
+/** Bar numbers and note names: the app's monospace when loaded, else the system's. */
+const NUM_FONT = '"JetBrains Mono Variable", ui-monospace, Menlo, monospace';
+const UI_FONT = '"JetBrains Mono Variable", ui-monospace, Menlo, monospace';
 
 export function setPalette(p: Palette): void {
   P = p;
@@ -426,7 +426,7 @@ export class ScoreRenderer {
       ctx.stroke();
       if (s.barNumbers !== false) {
         ctx.fillStyle = P.bar;
-        ctx.font = `italic ${Math.max(9, 0.95 * SP)}px ${NUM_FONT}`;
+        ctx.font = `${Math.max(9, 0.85 * SP)}px ${NUM_FONT}`;
         ctx.textAlign = 'left';
         ctx.fillText(String(m.label ?? m.number), lineX + 0.3 * SP, trebleTop - 0.7 * SP);
       }
@@ -459,14 +459,14 @@ export class ScoreRenderer {
         if (c.mark !== 'current' && c.mark !== 'bad') continue;
         const yIdx = yIdxFor(c.staff);
         ctx.fillStyle = c.mark === 'bad' ? P.haloBad : P.halo;
-        ctx.strokeStyle = c.mark === 'bad' ? P.bad : P.ink;
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = c.mark === 'bad' ? P.bad : P.accent;
+        ctx.lineWidth = Math.max(1.4, 0.14 * SP);
         for (const n of c.members) {
-          // A soft disc and a fine ring: the note to play now, unmistakable but quiet.
+          // A faint disc and a signal ring: the note to play now, the one lit thing on the page.
           ctx.beginPath();
           ctx.arc(c.x + headW0 / 2, yIdx(idxOf(n)), 1.45 * SP, 0, Math.PI * 2);
           ctx.fill();
-          ctx.globalAlpha = 0.28;
+          ctx.globalAlpha = 0.9;
           ctx.stroke();
           ctx.globalAlpha = 1;
         }
@@ -587,7 +587,7 @@ export class ScoreRenderer {
     }
 
     if (s.cursor === false) return;
-    // The playhead: a fine rule with a small mark at each end, in ink.
+    // The playhead: a fine rule with a small mark at each end, in the signal colour.
     const px = Math.round(xOf(s.beat)) + 0.5;
     const top = trebleTop - 1.1 * SP;
     const bottom = (single ? trebleBottom : bassBottom) + 1.1 * SP;

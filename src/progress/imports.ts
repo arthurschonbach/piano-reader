@@ -23,7 +23,7 @@ function saveImports(list: Piece[]): void {
   try {
     localStorage.setItem(KEY, json);
   } catch {
-    throw new Error('Plus de place sur cet appareil pour garder ce morceau : supprimes-en un autre.');
+    throw new Error('No room left on this device to keep this piece: delete another one.');
   }
   setImportedPieces(list);
 }
@@ -40,14 +40,14 @@ export async function importFile(file: File): Promise<Piece> {
   const piece: Piece = {
     id: `perso-${Date.now().toString(36)}`,
     title: s.title,
-    origin: s.composer ? `${s.composer} · importé` : `Importé de ${file.name}`,
+    origin: s.composer ? `${s.composer} · imported` : `Imported from ${file.name}`,
     level: 3,
     bpm: s.bpm,
     keyFifths: s.keyFifths,
     time: s.time,
     pickup: s.pickup || undefined,
     lhClef: s.clefs[1] === 'G' ? 'G' : 'F',
-    setup: 'Morceau importé : choisis ton doigté, puis avance étape par étape.',
+    setup: 'Imported piece: choose your fingering, then go stage by stage.',
     tips: [],
     rh: '',
     lh: '',

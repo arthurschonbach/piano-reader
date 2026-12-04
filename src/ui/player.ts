@@ -6,21 +6,24 @@ import { holdVerdict, summarizeTouch, type TouchNote, type TouchSummary } from '
 import { LANE_H, TimingMeter } from './meter';
 import { buildSteps, summarize, WaitSession, type StepResult, type Summary } from '../exercise/wait';
 import { buildTargets, RhythmSession, summarizeRhythm, WINDOWS, type RhythmSummary, type Target } from '../exercise/rhythm';
-import { mountKeyboard } from '../input/keyboard';
+import { mountKeyboard, type KeyboardHandle } from '../input/keyboard';
 import type { NoteAttempt, SessionMetrics } from '../progress/store';
 import type { App } from './app';
 import { button, h, iconButton, keepAwake, percent, reconnectButton, themeButton } from './dom';
+import { Fx } from './fx';
+import { dm, led, pad2, readout, setDm, syncSwitch } from './kit';
+import { Scope } from './scope';
 
 export const nameOf = (midi: number): string => noteName(spellOfMidi(midi));
 
-/** "1 temps ½", "2 temps", "½ temps": a length the way it's counted. */
+/** "1½ beats", "2 beats", "½ beat": a length the way it's counted. */
 export function beatsText(b: number): string {
   const r = Math.round(b * 4) / 4;
   const whole = Math.floor(r + 1e-9);
   const frac = r - whole;
   const f = frac > 0.7 ? '¾' : frac > 0.4 ? '½' : frac > 0.1 ? '¼' : '';
-  if (!whole) return `${f || '0'} temps`;
-  return `${whole} temps${f ? ` ${f}` : ''}`;
+  if (!whole) return `${f || '0'} beat`;
+  return `${whole}${f} beat${whole + (frac > 0.1 ? 1 : 0) > 1 ? 's' : ''}`;
 }
 
 /**
@@ -55,11 +58,11 @@ function legend(twoHands: boolean): HTMLElement {
     it.append(pic, h('span', undefined, text));
     box.append(it);
   };
-  item(noteIcon('good', 'good') + noteIcon('early', 'early') + noteIcon('late', 'late'), 'La tête : juste, trop tôt, trop tard.');
-  item(noteIcon('good', 'early') + noteIcon('good', 'late'), 'La queue : lâchée trop tôt, tenue trop longtemps.');
-  item(noteIcon('bad', 'bad', true), 'Un cercle rouge : la touche jouée à la place.');
+  item(noteIcon('good', 'good') + noteIcon('early', 'early') + noteIcon('late', 'late'), 'The head: right, too soon, too late.');
+  item(noteIcon('good', 'early') + noteIcon('good', 'late'), 'The stem: let go too soon, held too long.');
+  item(noteIcon('bad', 'bad', true), 'A red ring: the key played instead.');
   const lane = `<svg viewBox="0 0 60 16" width="60" height="16" aria-hidden="true"><rect x="0" y="5" width="60" height="6" rx="3" fill="var(--line)"/><rect x="18" y="5" width="24" height="6" rx="3" fill="color-mix(in srgb, var(--good) 35%, var(--line))"/><circle cx="10" cy="8" r="5" fill="var(--early)"/><circle cx="31" cy="8" r="5" fill="var(--good)"/><circle cx="50" cy="8" r="5" fill="var(--late)"/></svg>`;
-  item(lane, twoHands ? 'Au curseur, une ligne par main : main droite au-dessus, main gauche en dessous. À gauche trop tôt, à droite trop tard.' : 'Au curseur : à gauche trop tôt, à droite trop tard.');
+  item(lane, twoHands ? 'At the cursor, one lane per hand: right hand above, left hand below. Left of centre too soon, right of centre too late.' : 'At the cursor: left of centre too soon, right of centre too late.');
   return box;
 }
 
@@ -129,7 +132,7 @@ function waitMetrics(results: StepResult[], s: Summary, assisted: boolean): Sess
  */
 function handsRecap(targets: Target[], msPerBeat: number, last: Set<Target>, sawRelease: boolean): HTMLElement {
   const box = h('div', 'hands');
-  for (const [staff, name] of [[0, 'Main droite'], [1, 'Main gauche']] as const) {
+  for (const [staff, name] of [[0, 'Right hand'], [1, 'Left hand']] as const) {
     const mine = targets.filter((t) => t.note.staff === staff);
     if (!mine.length) continue;
     const hits = mine.filter((t) => t.dtMs !== undefined && (t.grade === 'perfect' || t.grade === 'good'));
@@ -155,13 +158,13 @@ function handsRecap(targets: Target[], msPerBeat: number, last: Set<Target>, saw
       m.style.left = pos(median);
       lane.append(m);
     }
-    const tendency = dts.length < 3 || Math.abs(median) <= WINDOWS.perfect / 2 ? 'régulière' : median < 0 ? 'en avance' : 'en retard';
+    const tendency = dts.length < 3 || Math.abs(median) <= WINDOWS.perfect / 2 ? 'steady' : median < 0 ? 'ahead' : 'behind';
     const facts = h('div', 'hand-facts');
-    facts.append(h('span', `hand-chip ${onTime >= 0.8 ? 'good' : ''}`, `${percent(onTime)} à temps · ${tendency}`));
+    facts.append(h('span', `hand-chip ${onTime >= 0.8 ? 'good' : ''}`, `${percent(onTime)} on time · ${tendency}`));
     if (judged.length) {
       const held = 1 - (short + long) / judged.length;
-      const what = short > long ? 'lâche trop tôt' : long > short ? 'tient trop longtemps' : '';
-      facts.append(h('span', `hand-chip ${held >= 0.8 ? 'good' : ''}`, `${percent(held)} bien tenues${what && held < 0.95 ? ` · ${what}` : ''}`));
+      const what = short > long ? 'lets go too soon' : long > short ? 'holds too long' : '';
+      facts.append(h('span', `hand-chip ${held >= 0.8 ? 'good' : ''}`, `${percent(held)} held right${what && held < 0.95 ? ` · ${what}` : ''}`));
     }
     row.append(h('div', 'hand-name', name), lane, facts);
     box.append(row);
@@ -216,7 +219,16 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
   progress.append(progressFill);
   const bar = h('header', 'topbar');
   const barNow = h('div', 'bar-now');
-  bar.append(h('div', 'tb-title', cfg.title), source, barNow, count);
+  // Readouts in dot matrix: the bar, the notes done, the tempo with its beat LED.
+  const barFig = dm('01/01');
+  const noteFig = dm('00/00');
+  const bpmFig = dm('060');
+  const beatLed = led('beat');
+  const bpmRo = readout('Bpm', bpmFig);
+  bpmRo.append(beatLed);
+  bpmRo.hidden = mode !== 'rhythm';
+  barNow.append(readout('Bar', barFig));
+  bar.append(h('div', 'tb-title', cfg.title), barNow, readout('Note', noteFig, 'ro-count'), bpmRo, source, count);
   view.append(bar, progress);
   const stage = h('div', 'stage');
   const countIn = h('div', 'countin');
@@ -232,16 +244,26 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
   const isAssisted = () => showNames || maskBeats < (cfg.mask ?? 0);
   // Bottom bar: what's said in wait mode, then start over and Retour, bottom-right.
   const tools = h('div', 'tools');
-  const restartBtn = iconButton('restart', 'Recommencer', 'btn', () => restart(), true);
-  const back = iconButton('back', 'Retour', 'btn back', cfg.onExit);
+  const restartBtn = iconButton('restart', 'Restart', 'btn', () => restart(), true);
+  const back = iconButton('back', 'Back', 'btn back', cfg.onExit);
+  // Focus: the whole screen for the score and the keys, where the browser allows it.
+  const doc = document as Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void };
+  const focusBtn = iconButton('focus', 'Focus mode', 'btn', () => {
+    const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+    if (document.fullscreenElement || doc.webkitFullscreenElement) (document.exitFullscreen?.() ?? doc.webkitExitFullscreen?.())?.catch?.(() => undefined);
+    else (el.requestFullscreen?.() ?? el.webkitRequestFullscreen?.())?.catch?.(() => undefined);
+  }, true);
+  focusBtn.hidden = !(document.fullscreenEnabled || doc.webkitFullscreenEnabled);
   // The piano dropped out? Reconnect right here, the run and the session stay.
-  tools.append(reconnectButton(app), feedback, restartBtn, back);
+  tools.append(reconnectButton(app), feedback, focusBtn, restartBtn, back);
   const kbdSlot = h('div', 'kbd-slot');
   // The intro/results card covers only the score area, so the toolbar
   // (with Retour) and the on-screen keys stay usable underneath.
   const body = h('div', 'ex-body');
   body.append(stage);
-  view.append(body, tools, h('div', 'portrait-hint', 'Astuce : tourne l’écran en paysage.'), kbdSlot);
+  // The scope lives between the score and the keys, with what is played.
+  const scope = new Scope(view, app.bus);
+  view.append(body, scope.el, kbdSlot, h('div', 'portrait-hint', 'Tip: turn the screen to landscape.'), tools);
 
   // ---------- intro ----------
   const overlay = h('div', 'overlay');
@@ -263,21 +285,21 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
     if (mode === 'rhythm') {
       text.append(legend(score.staves > 1));
       const row = h('div', 'tempo-row');
-      const val = h('span', 'tempo-val');
+      const val = dm('060', 'l tempo-val');
       const warn = h('p', 'note tempo-warn');
       const sync = () => {
-        val.textContent = `${bpm} bpm`;
+        setDm(val, String(bpm).padStart(3, '0'));
         const below = cfg.targetBpm && bpm < cfg.targetBpm;
-        warn.textContent = below ? `En dessous de ${cfg.targetBpm} bpm, la séance sert d’entraînement mais ne valide pas.` : '';
+        warn.textContent = below ? `Below ${cfg.targetBpm} bpm, the run is practice and doesn’t count.` : '';
       };
       row.append(
-        h('span', undefined, 'Tempo'),
-        iconButton('minus', 'Plus lent', 'btn step', () => {
+        h('span', undefined, 'Tempo · bpm'),
+        iconButton('minus', 'Slower', 'btn step', () => {
           bpm = Math.max(30, bpm - 4);
           sync();
         }, true),
         val,
-        iconButton('plus', 'Plus vite', 'btn step', () => {
+        iconButton('plus', 'Faster', 'btn step', () => {
           bpm = Math.min(160, bpm + 4);
           sync();
         }, true)
@@ -285,47 +307,48 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
       foot.append(row, warn);
       sync();
       if (!app.settings.calibrated && app.midi.connected) {
-        text.append(h('p', 'note', 'Piano en Bluetooth ? Calibre la latence une fois (Réglages) pour un jugement du rythme plus juste.'));
+        text.append(h('p', 'note', 'Piano on Bluetooth? Calibrate the latency once (Settings) for fairer rhythm judging.'));
       }
-      foot.append(options(), button('C’est parti', 'btn primary big', () => start()));
+      foot.append(options(), button('Start', 'btn primary big', () => start()));
     } else {
-      foot.append(options(), button('C’est parti', 'btn primary big', () => start()), h('p', 'hint', 'ou joue n’importe quelle note pour commencer'));
+      foot.append(options(), button('Start', 'btn primary big', () => start()), h('p', 'hint', 'or play any note to start'));
     }
-    text.append(button('Un mot inconnu ? Le lexique français ↔ anglais', 'btn quiet small lex-link', () => app.go('#/lexique')));
     return card;
   };
   /** The settings of the run, as toggles on the intro card. */
   const options = () => {
     const row = h('div', 'ex-options');
-    const note = h('span', 'assisted', 'séance non comptée');
+    const note = h('span', 'assisted', 'run not counted');
     const sync = () => {
       note.hidden = !isAssisted();
     };
     const toggle = (label: () => string, on: () => boolean, flip: () => void, title?: string) => {
-      const b = button(label(), `btn toggle${on() ? ' on' : ''}`, () => {
+      const b = button(label(), 'btn toggle', () => {
         flip();
         b.textContent = label();
-        b.classList.toggle('on', on());
+        syncSwitch(b, on());
         sync();
       });
+      syncSwitch(b, on());
       if (title) b.title = title;
       row.append(b);
     };
-    toggle(() => 'Noms des notes', () => showNames, () => {
+    toggle(() => 'Names', () => showNames, () => {
       showNames = !showNames;
       sv.setOptions({ names: showNames });
-    });
+      syncHint();
+    }, 'Show the letter name under each note (the run is not counted).');
     toggle(
-      () => (maskBeats ? `Cache : ${maskBeats} temps` : 'Cache'),
+      () => (maskBeats ? `Curtain: ${maskBeats} beat${maskBeats > 1 ? 's' : ''}` : 'Curtain'),
       () => maskBeats > 0,
       () => {
         maskBeats = (maskBeats + 1) % 3;
         applyMask();
       },
-      'Cache les notes juste avant qu’elles soient jouées : il faut les lire en avance.'
+      'Hides the notes just before they are played: you have to read them ahead.'
     );
     if (mode === 'rhythm') {
-      toggle(() => 'Métronome', () => app.settings.metronome, () => app.setSettings({ ...app.settings, metronome: !app.settings.metronome }));
+      toggle(() => 'Metronome', () => app.settings.metronome, () => app.setSettings({ ...app.settings, metronome: !app.settings.metronome }));
     }
     row.append(themeButton(app), note);
     sync();
@@ -352,6 +375,25 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
     margin: mode === 'rhythm' ? LANE_H + 6 : 0
   });
   const hands = score.staves > 1 ? 2 : 1;
+  const fx = new Fx(stage);
+  /** Where a written note sits on screen, at the cursor (stage pixels). */
+  const notePoint = (n: NoteItem): { x: number; y: number; r: number } | null => {
+    const cp = sv.cursorPoint();
+    if (!cp) return null;
+    const st = Math.min(n.staff, cp.staffBottom.length - 1);
+    // Bottom line of the staff: E4 in the treble clef, G2 in the bass clef.
+    const bottom = (score.clefs[st] ?? 'G') === 'F' ? 2 * 7 + 4 : 4 * 7 + 2;
+    const idx = n.spell.octave * 7 + n.spell.step;
+    return { x: cp.x, y: cp.staffBottom[st] - ((idx - bottom) * cp.SP) / 2, r: 1.45 * cp.SP };
+  };
+  const sparkle = (n: NoteItem, tone: 'good' | 'early' | 'late') => {
+    const p = notePoint(n);
+    if (p) fx.burst(p.x, p.y, tone);
+  };
+  const glitch = (n: NoteItem) => {
+    const p = notePoint(n);
+    if (p) fx.glitch(p.x, p.y, p.r);
+  };
   const meter = mode === 'rhythm' ? new TimingMeter(stage, hands) : null;
   const lastBeat = mode === 'rhythm' ? Math.max(...buildTargets(score).map((t) => t.beat)) : 0;
   /** Rhythm mode: the last note's written end, so a final long note is held to the end. */
@@ -360,6 +402,7 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
   const endBeat = lastBeat + 4;
   let raf = 0;
   let viewBeat = 0;
+  let beatOn = false;
   let badTimer = 0;
   let releaseWake: (() => void) | null = null;
   let finished = false;
@@ -392,6 +435,9 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
   };
   const setCount = (text: string) => {
     if (count.textContent !== text) count.textContent = text;
+    // "3 / 16" for screen readers and tests, "03/16" on the display.
+    const m = /^(\d+) \/ (\d+)$/.exec(text);
+    if (m) setDm(noteFig, `${pad2(Number(m[1]))}/${pad2(Number(m[2]))}`);
   };
   let shownProgress = -1;
   const setProgress = (f: number) => {
@@ -408,7 +454,7 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
     shownBar = i;
     const m = score.measures[i];
     const last = score.measures[score.measures.length - 1];
-    barNow.textContent = `mes. ${m?.label ?? m?.number ?? 1} / ${last?.label ?? last?.number ?? 1}`;
+    setDm(barFig, `${pad2(Number(m?.label ?? m?.number ?? 1))}/${pad2(Number(last?.label ?? last?.number ?? 1))}`);
   };
   setBar(0);
   const setCountIn = (text: string) => {
@@ -420,9 +466,14 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
     countIn.style.animation = '';
   };
 
+  /** With the Names help on, the keys show where the ringed notes are. */
+  function syncHint(): void {
+    kbd?.hint(showNames && wait?.current ? wait.current.midis : []);
+  }
   const markCurrent = () => {
     const st = wait?.current;
     view.dataset.expected = st ? st.midis.join(',') : '';
+    syncHint();
     if (st) for (const n of st.notes) setMark(n, 'current');
     setCount(`${wait?.results.length ?? 0} / ${steps.length}`);
     setProgress((wait?.results.length ?? 0) / Math.max(1, steps.length));
@@ -440,7 +491,7 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
     if (mode === 'wait') {
       wait = new WaitSession(steps, performance.now());
       applyMask();
-      setFeedback(score.staves > 1 ? 'Joue les notes entourées, toutes ensemble si elles sont alignées.' : 'Joue la note entourée.');
+      setFeedback(score.staves > 1 ? 'Play the ringed notes, together when they line up.' : 'Play the ringed note.');
       markCurrent();
     } else {
       app.metronome.unlock();
@@ -468,7 +519,8 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
       view.dataset.msPerBeat = String(msPerBeat);
       view.dataset.latency = String(app.settings.latencyMs);
       view.dataset.onsets = JSON.stringify(rhythm.targets.map((t) => [t.beat, t.midi, t.note.tieEnd - t.note.beat, dynOf[measureAt(score, t.note.beat)] ?? '']));
-      setCount(`${bpm} bpm`);
+      setDm(bpmFig, String(bpm).padStart(3, '0'));
+      setCount(`0 / ${rhythm.targets.length}`);
       judged = 0;
       applyMask();
     }
@@ -591,6 +643,7 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
       const fb = wait.noteOn(e.midi, e.time, app.bus.held, e.velocity);
       if (fb.kind === 'wrong') {
         for (const n of step.notes) setMark(n, 'bad');
+        for (const n of step.notes) glitch(n);
         // The key pressed, drawn where it sits, beside the nearest written note of the step.
         const near = step.notes.reduce((a, n) => (Math.abs(n.midi - fb.played) < Math.abs(a.midi - fb.played) ? n : a));
         for (const n of step.notes) ghosts.delete(n);
@@ -602,22 +655,23 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
                   }
         }, 600);
         const sameName = step.midis.some((m) => m % 12 === fb.played % 12);
-        let msg = sameName ? `${nameOf(fb.played)} : bonne note, mauvaise octave.` : `Tu as joué ${nameOf(fb.played)}.`;
+        let msg = sameName ? `${nameOf(fb.played)}: right note, wrong octave.` : `You played ${nameOf(fb.played)}.`;
         if (fb.hint) {
           for (const n of step.notes) addLabel(n);
-          msg += ` C’est ${step.midis.map(nameOf).join(' + ')} : regarde où ${step.midis.length > 1 ? 'ils se placent' : 'il se place'} sur la portée.`;
+          msg += ` It’s ${step.midis.map(nameOf).join(' + ')}: see where ${step.midis.length > 1 ? 'they sit' : 'it sits'} on the staff.`;
         }
         setFeedback(msg, 'bad');
         // Behind the curtain, two misses lift it for this note.
         if (sv.maskedBeats && wait.currentWrong >= 2) sv.peek(true);
           } else if (fb.kind === 'partial') {
-        setFeedback('…et l’autre note en même temps.');
+        setFeedback('…and the other note at the same time.');
       } else if (fb.kind === 'correct') {
         window.clearTimeout(badTimer);
         for (const n of step.notes) ghosts.delete(n);
         const clean = fb.result.wrong.length === 0;
         for (const n of step.notes) setMark(n, clean ? 'ok' : 'late');
-        setFeedback(clean ? 'Juste.' : 'Trouvé.', clean ? 'good' : '');
+        if (clean) for (const n of step.notes) sparkle(n, 'good');
+        setFeedback(clean ? 'Right.' : 'Found.', clean ? 'good' : '');
         markCurrent();
         sv.peek(false);
         applyMask();
@@ -633,26 +687,30 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
         holding.set(e.midi, hit.target);
         const early = hit.dtMs < 0;
         setMark(hit.target.note, hit.grade === 'perfect' ? 'ok' : early ? 'early' : 'late');
+        if (hit.grade === 'perfect') sparkle(hit.target.note, 'good');
         meter?.add(hit.target.note.staff, hit.dtMs / WINDOWS.perfect);
       } else if (hit.kind === 'wrong' && hit.near) {
         ghosts.set(hit.near.note, hit.played);
         setMark(hit.near.note, 'bad');
+        glitch(hit.near.note);
       }
     }
   });
 
-  // ---------- on-screen keys ----------
-  let unmountKbd: (() => void) | null = null;
+  // ---------- the keys ----------
+  // No piano: keys to play on. A piano: a slim mirror that shows what it plays.
+  let kbd: KeyboardHandle | null = null;
+  let kbdMirror: boolean | null = null;
   const syncInput = () => {
     const piano = app.midi.connected;
-    source.textContent = piano && app.midi.status.state === 'ready' ? app.midi.status.devices[0] : 'Clavier à l’écran';
+    source.textContent = piano && app.midi.status.state === 'ready' ? app.midi.status.devices[0] : 'On-screen keys';
     source.dataset.piano = piano ? '1' : '';
-    if (!piano && !unmountKbd) {
+    if (kbdMirror !== piano) {
+      kbd?.();
       const [lo, hi] = keyboardRange(score);
-      unmountKbd = mountKeyboard(kbdSlot, app.bus, lo, hi);
-    } else if (piano && unmountKbd) {
-      unmountKbd();
-      unmountKbd = null;
+      kbd = mountKeyboard(kbdSlot, app.bus, lo, hi, { mirror: piano });
+      kbdMirror = piano;
+      syncHint();
     }
     view.classList.toggle('has-kbd', !piano);
   };
@@ -660,6 +718,8 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
   const offMidi = app.midi.onChange(syncInput);
   const offTheme = app.onTheme(() => {
     sv.invalidateAll();
+    scope.refresh();
+    fx.refresh();
   });
 
   const onVisible = () => {
@@ -706,6 +766,12 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
       const now = performance.now();
       clicks?.pump(now, app.settings.metronome);
       viewBeat = (now - t0) / msPerBeat;
+      // The metronome, seen: the LED lights on each beat.
+      const lit = viewBeat - Math.floor(viewBeat) < 0.14;
+      if (lit !== beatOn) {
+        beatOn = lit;
+        beatLed.classList.toggle('on', lit);
+      }
       // The start is set a hair after the count-in bar: don't show a fifth beat.
       const left = Math.ceil(-viewBeat - 0.2);
       setCountIn(left > 0 ? String(left) : '');
@@ -731,7 +797,9 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
     offBus();
     offMidi();
     offTheme();
-    unmountKbd?.();
+    kbd?.();
+    scope.destroy();
+    fx.destroy();
     releaseWake?.();
     document.removeEventListener('visibilitychange', onVisible);
     sv.destroy();

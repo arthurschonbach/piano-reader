@@ -24,13 +24,13 @@ const C_FIVE = [60, 62, 64, 65, 67];
 const C_OCTAVE = [60, 62, 64, 65, 67, 69, 71, 72];
 
 export const EAR_LEVELS: EarLevel[] = [
-  { n: 1, title: 'Trois notes voisines', desc: 'C, D et E, par notes voisines.', kind: 'melody', pool: [60, 62, 64], length: 3, maxStep: 1, starts: [60] },
-  { n: 2, title: 'Position de C', desc: 'De C à G, par notes voisines.', kind: 'melody', pool: C_FIVE, length: 4, maxStep: 1, starts: [60] },
-  { n: 3, title: 'Notes voisines et tierces', desc: 'De C à G, avec des sauts d’une tierce.', kind: 'melody', pool: C_FIVE, length: 4, maxStep: 2, starts: [60, 64] },
-  { n: 4, title: 'Sauts jusqu’à la quinte', desc: 'De C à G, tous les sauts possibles.', kind: 'melody', pool: C_FIVE, length: 5, maxStep: 4, starts: [60, 64, 67] },
-  { n: 5, title: 'Toute l’octave', desc: 'De C4 à C5, notes voisines et tierces.', kind: 'melody', pool: C_OCTAVE, length: 5, maxStep: 2, starts: [60, 64, 67, 72] },
-  { n: 6, title: 'Les basses I, IV, V', desc: 'Quatre accords : joue leur basse (C, F ou G), dans l’octave de ton choix.', kind: 'bass', pool: [], length: 4, maxStep: 0, starts: [] },
-  { n: 7, title: 'Grands sauts dans l’octave', desc: 'De C4 à C5, sauts jusqu’à la quinte, six notes.', kind: 'melody', pool: C_OCTAVE, length: 6, maxStep: 4, starts: [60, 64, 67, 72] }
+  { n: 1, title: 'Three neighbouring notes', desc: 'C, D and E, by step.', kind: 'melody', pool: [60, 62, 64], length: 3, maxStep: 1, starts: [60] },
+  { n: 2, title: 'C position', desc: 'C to G, by step.', kind: 'melody', pool: C_FIVE, length: 4, maxStep: 1, starts: [60] },
+  { n: 3, title: 'Steps and thirds', desc: 'C to G, with leaps of a third.', kind: 'melody', pool: C_FIVE, length: 4, maxStep: 2, starts: [60, 64] },
+  { n: 4, title: 'Leaps up to a fifth', desc: 'C to G, every possible leap.', kind: 'melody', pool: C_FIVE, length: 5, maxStep: 4, starts: [60, 64, 67] },
+  { n: 5, title: 'The whole octave', desc: 'C4 to C5, steps and thirds.', kind: 'melody', pool: C_OCTAVE, length: 5, maxStep: 2, starts: [60, 64, 67, 72] },
+  { n: 6, title: 'Bass notes I, IV, V', desc: 'Four chords: play their bass note (C, F or G), in any octave.', kind: 'bass', pool: [], length: 4, maxStep: 0, starts: [] },
+  { n: 7, title: 'Big leaps in the octave', desc: 'C4 to C5, leaps up to a fifth, six notes.', kind: 'melody', pool: C_OCTAVE, length: 6, maxStep: 4, starts: [60, 64, 67, 72] }
 ];
 
 /** Notes or chords played, in order. A bass dictation keeps the chords to play them. */
@@ -140,5 +140,5 @@ export function dictationScore(d: Dictation): Score {
     for (let r = used; r < 4; r++) notes.push(makeNote({ beat: b * 4 + r, dur: 1, rest: true }));
     measures.push({ number: b + 1, startBeat: b * 4, length: 4, key: 0, keyChange: b === 0, time: b === 0 ? [4, 4] : null, notes });
   }
-  return { title: 'Dictée', bpm: 80, measures, infinite: false, staves: 1, clefs: [bass ? 'F' : 'G'] };
+  return { title: 'Dictation', bpm: 80, measures, infinite: false, staves: 1, clefs: [bass ? 'F' : 'G'] };
 }

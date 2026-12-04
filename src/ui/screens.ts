@@ -27,7 +27,7 @@ export function renderSession(root: HTMLElement, app: App): () => void {
     cleanup();
     if (i >= plan.length) return finish();
     const a = plan[i];
-    const nextLabel = i + 1 < plan.length ? `Continuer : ${plan[i + 1].label}` : 'Terminer la séance';
+    const nextLabel = i + 1 < plan.length ? `Next: ${plan[i + 1].label}` : 'Finish the session';
     const hooks: Hooks = { onExit: home, next: { label: nextLabel, go: () => runAt(i + 1) } };
     cleanup = start(a, hooks);
     const count = root.querySelector('.count');
@@ -67,18 +67,18 @@ export function renderSession(root: HTMLElement, app: App): () => void {
     app.setProgress(p);
     const s = streak(p);
     const wrap = h('div', 'ex');
-    wrap.append(topBar(app, 'Séance du jour', home));
+    wrap.append(topBar(app, 'Today’s session', home));
     const ov = h('div', 'overlay');
     ov.append(
       resultCard({
-        title: 'Séance terminée.',
-        celebrate: s > 1 ? `${s} jours de suite.` : 'Premier jour de ta série.',
+        title: 'Session complete.',
+        celebrate: s > 1 ? `${s} days in a row.` : 'Day one of your streak.',
         stats: [],
         notes: [
-          'Demain, la séance reprendra ce qui doit être revu : c’est la répétition espacée qui fait tenir les acquis.',
-          'Pour le reste de ton temps de piano : un morceau en cours, mains séparées puis ensemble, lentement.'
+          'Tomorrow, the session will bring back what needs reviewing: spaced repetition is what makes things stick.',
+          'For the rest of your piano time: a piece in progress, hands apart then together, slowly.'
         ],
-        actions: [{ label: 'Retour à l’accueil', primary: true, onClick: home }]
+        actions: [{ label: 'Back home', primary: true, onClick: home }]
       })
     );
     wrap.append(ov);
@@ -100,7 +100,7 @@ export function renderPlacement(root: HTMLElement, app: App): () => void {
   const blocks = lessons.map((l, i) =>
     generateExercise(l, { seed: seed + i, bars: BLOCK_BARS, noHome: true, grand: true, rhythms: [[[1, 1, 1, 1], 1]], weakness: weaknessMap(app.progress) })
   );
-  const score = concatScores(blocks, 'Test de niveau');
+  const score = concatScores(blocks, 'Level test');
   // Which block each step belongs to.
   const steps = buildSteps(score);
   const blockOf = steps.map((s) => Math.floor(s.beat / (BLOCK_BARS * 4)));
@@ -120,16 +120,16 @@ export function renderPlacement(root: HTMLElement, app: App): () => void {
   };
 
   return mountPlayer(root, app, {
-    title: 'Test de niveau',
+    title: 'Level test',
     score,
     mode: 'wait',
     fingers: false,
     intro: {
-      heading: 'Test de niveau',
+      heading: 'Level test',
       paragraphs: [
-        `Une suite de petits blocs de ${BLOCK_BARS} mesures, du plus simple (position de C, main droite) au plus avancé (armures).`,
-        'Joue chaque note entourée, sans te presser mais sans réfléchir trop longtemps. Le test s’arrête au premier bloc difficile.',
-        'Pas de doigté imposé ici, et rien à perdre : il sert juste à choisir où commencer.'
+        `A series of short ${BLOCK_BARS}-bar blocks, from the simplest (C position, right hand) to the most advanced (key signatures).`,
+        'Play each ringed note, without rushing but without thinking too long. The test stops at the first hard block.',
+        'No set fingering here, and nothing to lose: it only picks where to start.'
       ]
     },
     stopWhen: (results) => {
@@ -154,14 +154,14 @@ export function renderPlacement(root: HTMLElement, app: App): () => void {
       const start = LESSONS.find((l) => !p.lessons[l.id]?.acquired && !p.lessons[l.id]?.mastered);
       show(
         resultCard({
-          title: 'Test terminé',
-          stats: [{ value: String(passed.length), label: `bloc${passed.length > 1 ? 's' : ''} réussi${passed.length > 1 ? 's' : ''} sur ${lessons.length}` }],
+          title: 'Test complete',
+          stats: [{ value: String(passed.length), label: `block${passed.length === 1 ? '' : 's'} passed out of ${lessons.length}` }],
           notes: [
-            passed.length ? `Acquis : ${passed.map((id) => `leçon ${lessonById(id)!.number}`).join(', ')}.` : 'On commence par les bases : c’est très bien, elles vont vite.',
-            start ? `Ton parcours reprend à la leçon ${start.number} : ${start.title}.` : 'Tout le parcours est acquis !',
-            'Les leçons de rythme (4 et 8) ne sont pas testées ici : elles restent à faire.'
+            passed.length ? `Passed: ${passed.map((id) => `lesson ${lessonById(id)!.number}`).join(', ')}.` : 'Starting with the basics: that’s fine, they go fast.',
+            start ? `Your path picks up at lesson ${start.number}: ${start.title}.` : 'The whole path is passed.',
+            'The rhythm lessons (4 and 8) aren’t tested here: they are still to do.'
           ],
-          actions: [{ label: 'Voir ma séance du jour', primary: true, onClick: () => app.go('#/') }]
+          actions: [{ label: 'See today’s session', primary: true, onClick: () => app.go('#/') }]
         })
       );
     }
@@ -177,17 +177,17 @@ export function renderPieceStage(root: HTMLElement, app: App, id: string, stage:
     return () => undefined;
   }
   const learnt = (app.progress.pieces[piece.id]?.stage ?? 0) >= PIECE_STAGES.length;
-  return playPieceStage(root, app, piece, stage, { onExit: () => app.go(`#/morceau/${piece.id}`) }, learnt && stage === PIECE_STAGES.length - 1);
+  return playPieceStage(root, app, piece, stage, { onExit: () => app.go(`#/piece/${piece.id}`) }, learnt && stage === PIECE_STAGES.length - 1);
 }
 
 export function renderPieceLoop(root: HTMLElement, app: App, id: string): () => void {
   const piece = pieceById(id);
   const weak = piece ? app.progress.pieces[piece.id]?.weak : undefined;
   if (!piece || !weak) {
-    app.go(piece ? `#/morceau/${id}` : '#/');
+    app.go(piece ? `#/piece/${id}` : '#/');
     return () => undefined;
   }
-  return playLoop(root, app, piece, weak.stage, weak.bars, { onExit: () => app.go(`#/morceau/${piece.id}`) });
+  return playLoop(root, app, piece, weak.stage, weak.bars, { onExit: () => app.go(`#/piece/${piece.id}`) });
 }
 
 // ---------------------------------------------------------------- progress
@@ -211,17 +211,17 @@ function sparkline(values: number[]): SVGSVGElement {
 export function renderProgress(root: HTMLElement, app: App): () => void {
   const p = app.progress;
   const view = h('div', 'subpage');
-  view.append(topBar(app, 'Mes progrès', () => app.go('#/')));
+  view.append(topBar(app, 'Progress', () => app.go('#/')));
   const page = h('div', 'page');
-  page.append(h('h1', 'title', 'Mes progrès'), h('p', 'sub', 'Ce que ton jeu a laissé comme traces : les jours, les notes, les leçons et les morceaux.'));
+  page.append(h('h1', 'title', 'Progress'), h('p', 'sub', 'The traces your playing has left: days, notes, lessons and pieces.'));
 
   const s = streak(p);
   const totals = h('div', 'stats');
   const sessions = Object.values(p.lessons).reduce((a, r) => a + r.sessions.length, 0) + Object.values(p.pieces).reduce((a, r) => a + r.sessions.length, 0);
   for (const [v, l] of [
-    [`${s}`, `jour${s > 1 ? 's' : ''} d’affilée`],
-    [`${p.days.length}`, `jour${p.days.length > 1 ? 's' : ''} de pratique`],
-    [`${sessions}`, 'exercices notés']
+    [`${s}`, `day${s === 1 ? '' : 's'} in a row`],
+    [`${p.days.length}`, `day${p.days.length === 1 ? '' : 's'} of practice`],
+    [`${sessions}`, 'runs scored']
   ]) {
     const el = h('div', 'stat');
     el.append(h('div', 'v', v), h('div', 'l', l));
@@ -230,10 +230,10 @@ export function renderProgress(root: HTMLElement, app: App): () => void {
   page.append(totals);
 
   const weak = weakNotesLine(app);
-  if (weak) page.append(h('h2', 'sect', 'Notes à travailler'), h('p', 'weak', weak));
+  if (weak) page.append(h('h2', 'sect', 'Notes to work on'), h('p', 'weak', weak));
 
   // Last 28 days.
-  page.append(h('h2', 'sect', '4 dernières semaines'));
+  page.append(h('h2', 'sect', 'Last 4 weeks'));
   const cal = h('div', 'cal');
   const set = new Set(p.days);
   for (let i = 27; i >= 0; i--) {
@@ -247,7 +247,7 @@ export function renderProgress(root: HTMLElement, app: App): () => void {
   page.append(cal);
 
   // Note map on a keyboard.
-  page.append(h('h2', 'sect', 'Tes notes'), h('p', 'hint', 'Vert : lue sans hésiter. Orange, rouge : à retravailler. Gris : pas encore vue.'));
+  page.append(h('h2', 'sect', 'Your notes'), h('p', 'hint', 'Green: read without hesitating. Orange, red: needs work. Grey: not seen yet.'));
   const kb = h('div', 'notemap');
   for (let m = 36; m <= 84; m++) {
     if ([1, 3, 6, 8, 10].includes(m % 12)) continue;
@@ -257,7 +257,7 @@ export function renderProgress(root: HTMLElement, app: App): () => void {
       const d = Math.max(0, Math.min(1, st.difficulty));
       k.style.setProperty('--hue', String(Math.round(130 - 130 * d)));
       k.classList.add('seen');
-      k.title = `${nameOf(m)} : ${percent(st.clean / st.attempts)} juste (${st.attempts} fois)`;
+      k.title = `${nameOf(m)}: ${percent(st.clean / st.attempts)} right (${st.attempts} times)`;
     } else k.title = nameOf(m);
     if (m % 12 === 0) k.append(h('span', 'nm-label', m === 60 ? 'C4' : `C${m / 12 - 1}`));
     kb.append(k);
@@ -265,12 +265,12 @@ export function renderProgress(root: HTMLElement, app: App): () => void {
   page.append(kb);
 
   // Lessons.
-  page.append(h('h2', 'sect', 'Leçons'));
+  page.append(h('h2', 'sect', 'Lessons'));
   const ll = h('ul', 'prog-list');
   for (const l of LESSONS) {
     const r = p.lessons[l.id];
     const li = h('li');
-    const label = r?.mastered ? 'maîtrisée' : r?.acquired ? 'acquise (test)' : r?.sessions.length ? `${validatedDays(r)} / 2 jours` : '—';
+    const label = r?.mastered ? 'mastered' : r?.acquired ? 'passed (test)' : r?.sessions.length ? `${validatedDays(r)} / 2 days` : '—';
     li.append(h('span', 'pl-t', `${l.number}. ${l.title}`), sparkline(r?.sessions.map((x) => x.accuracy) ?? []), h('span', 'pl-s', label));
     ll.append(li);
   }
@@ -279,17 +279,17 @@ export function renderProgress(root: HTMLElement, app: App): () => void {
   // Confusions.
   const conf = Object.entries(p.confusions).sort((a, b) => b[1] - a[1]).slice(0, 6);
   if (conf.length) {
-    page.append(h('h2', 'sect', 'Confusions fréquentes'));
+    page.append(h('h2', 'sect', 'Frequent mix-ups'));
     const ul = h('ul', 'conf');
     for (const [k, n] of conf) {
       const [e, pl] = k.split('>').map(Number);
-      ul.append(h('li', undefined, `${nameOf(pl)} joué au lieu de ${nameOf(e)}${Number(pl) % 12 === Number(e) % 12 ? ' (octave)' : ''} · ${n}×`));
+      ul.append(h('li', undefined, `${nameOf(pl)} played instead of ${nameOf(e)}${Number(pl) % 12 === Number(e) % 12 ? ' (octave)' : ''} · ${n}×`));
     }
     page.append(ul);
   }
 
   // Pieces.
-  page.append(h('h2', 'sect', 'Morceaux'));
+  page.append(h('h2', 'sect', 'Pieces'));
   const pl = h('ul', 'prog-list');
   for (const pc of PIECES) {
     const r = p.pieces[pc.id];
@@ -297,7 +297,7 @@ export function renderProgress(root: HTMLElement, app: App): () => void {
     const li = h('li');
     li.append(
       h('span', 'pl-t', pc.title),
-      h('span', 'pl-s', st >= PIECE_STAGES.length ? `appris · ${r?.reviews ?? 0} révision(s)` : st ? `étape ${st + 1}/${PIECE_STAGES.length}` : '—')
+      h('span', 'pl-s', st >= PIECE_STAGES.length ? `learnt · ${r?.reviews ?? 0} review${(r?.reviews ?? 0) === 1 ? '' : 's'}` : st ? `stage ${st + 1}/${PIECE_STAGES.length}` : '—')
     );
     pl.append(li);
   }
@@ -312,15 +312,15 @@ export function renderProgress(root: HTMLElement, app: App): () => void {
 
 export function renderSettings(root: HTMLElement, app: App): () => void {
   const view = h('div', 'subpage');
-  view.append(topBar(app, 'Réglages', () => app.go('#/')));
+  view.append(topBar(app, 'Settings', () => app.go('#/')));
   const page = h('div', 'page');
-  page.append(h('h1', 'title', 'Réglages'));
+  page.append(h('h1', 'title', 'Settings'));
   let stopCal: (() => void) | null = null;
 
   // Theme.
-  page.append(h('h2', 'sect', 'Apparence'));
+  page.append(h('h2', 'sect', 'Theme'));
   const seg = h('div', 'seg');
-  const choices: [ThemeChoice, string][] = [['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']];
+  const choices: [ThemeChoice, string][] = [['dark', 'Phosphor'], ['light', 'Print'], ['auto', 'Auto']];
   const drawSeg = () => {
     seg.innerHTML = '';
     for (const [v, l] of choices) {
@@ -333,17 +333,17 @@ export function renderSettings(root: HTMLElement, app: App): () => void {
     }
   };
   drawSeg();
-  page.append(seg, h('p', 'hint', 'Auto suit le réglage de ton appareil.'));
+  page.append(seg, h('p', 'hint', 'Phosphor glows in the dark, Print reads like paper in daylight. Auto follows your device.'));
 
   // Latency.
-  page.append(h('h2', 'sect', 'Latence du piano'));
+  page.append(h('h2', 'sect', 'Piano latency'));
   const latText = h('p');
   const syncLat = () => {
-    latText.textContent = app.settings.calibrated ? `Mesurée : ${Math.round(app.settings.latencyMs)} ms (retirés avant de juger ton rythme).` : 'Pas encore mesurée. Recommandé si ton piano est en Bluetooth.';
+    latText.textContent = app.settings.calibrated ? `Measured: ${Math.round(app.settings.latencyMs)} ms (taken off before your rhythm is judged).` : 'Not measured yet. Recommended if your piano is on Bluetooth.';
   };
   syncLat();
   const calBox = h('div', 'cal-box');
-  const calBtn = button('Calibrer', 'btn primary', () => {
+  const calBtn = button('Calibrate', 'btn primary', () => {
     calBtn.disabled = true;
     stopCal = calibrate(app, calBox, (ms) => {
       if (ms !== null) app.setSettings({ ...app.settings, latencyMs: ms, calibrated: true });
@@ -353,60 +353,60 @@ export function renderSettings(root: HTMLElement, app: App): () => void {
     });
   });
   const soundMsg = h('p', 'note');
-  const testBtn = button('Tester le son', 'btn', () => {
+  const testBtn = button('Test the sound', 'btn', () => {
     const ok = app.metronome.unlock();
     const now = performance.now() + 150;
     for (let i = 0; i < 4; i++) app.metronome.click(now + i * 500, i === 0);
-    soundMsg.textContent = 'Tu dois entendre 4 clics…';
+    soundMsg.textContent = 'You should hear 4 clicks…';
     window.setTimeout(() => {
       const st = app.metronome.state;
       soundMsg.textContent = !ok || st !== 'running'
-        ? `Le navigateur bloque le son (état : ${st}). Réessaie en touchant le bouton une seconde fois.`
-        : 'Rien entendu ? Monte le volume de l’appareil et coupe le mode silencieux (Centre de contrôle, icône cloche). Si tu as des écouteurs Bluetooth connectés, le son part dedans.';
+        ? `The browser is blocking sound (state: ${st}). Tap the button a second time.`
+        : 'Heard nothing? Turn the device volume up and switch silent mode off (Control Centre, bell icon). If Bluetooth headphones are connected, the sound goes there.';
     }, 2300);
   });
   const btns = h('div', 'row-btns');
   btns.append(testBtn, calBtn);
-  page.append(latText, h('p', 'hint', 'Vérifie d’abord le son. Pour calibrer : 4 clics d’amorce, puis joue n’importe quelle touche du piano en même temps que chacun des 8 clics suivants.'), btns, soundMsg, calBox);
+  page.append(latText, h('p', 'hint', 'Check the sound first. To calibrate: 4 lead-in clicks, then play any key on the piano together with each of the next 8 clicks.'), btns, soundMsg, calBox);
 
   // Transfer.
-  page.append(h('h2', 'sect', 'Transférer ma progression'));
-  page.append(h('p', 'hint', 'Ta progression est enregistrée sur cet appareil seulement. Pour la copier sur un autre (téléphone ↔ iPad) : copie le code ici, colle-le là-bas.'));
+  page.append(h('h2', 'sect', 'Move my progress'));
+  page.append(h('p', 'hint', 'Your progress is saved on this device only. To copy it to another (phone ↔ iPad): copy the code here, paste it there.'));
   const area = h('textarea', 'code');
   area.rows = 3;
-  area.placeholder = 'Colle ici un code de progression…';
+  area.placeholder = 'Paste a progress code here…';
   const msg = h('p', 'note');
   const tr = h('div', 'row-btns');
   tr.append(
-    button('Copier mon code', 'btn', async () => {
+    button('Copy my code', 'btn', async () => {
       const code = exportProgress(app.progress);
       area.value = code;
       try {
         await navigator.clipboard.writeText(code);
-        msg.textContent = 'Code copié.';
+        msg.textContent = 'Code copied.';
       } catch {
         area.select();
-        msg.textContent = 'Sélectionne le code et copie-le.';
+        msg.textContent = 'Select the code and copy it.';
       }
     }),
-    button('Importer ce code', 'btn', () => {
+    button('Import this code', 'btn', () => {
       const p = importProgress(area.value);
       if (!p) {
-        msg.textContent = 'Code illisible.';
+        msg.textContent = 'Unreadable code.';
         return;
       }
-      if (!confirm('Remplacer la progression de cet appareil par celle du code ?')) return;
+      if (!confirm('Replace this device’s progress with the one in the code?')) return;
       app.setProgress(p);
-      msg.textContent = 'Progression importée.';
+      msg.textContent = 'Progress imported.';
     })
   );
   page.append(area, tr, msg);
 
   // Reset.
-  page.append(h('h2', 'sect', 'Remettre à zéro'));
+  page.append(h('h2', 'sect', 'Reset'));
   page.append(
-    button('Effacer ma progression', 'btn danger', () => {
-      if (!confirm('Effacer toute ta progression sur cet appareil ? C’est définitif.')) return;
+    button('Erase my progress', 'btn danger', () => {
+      if (!confirm('Erase all your progress on this device? This can’t be undone.')) return;
       app.setProgress(emptyProgress());
       app.go('#/');
     })
@@ -425,7 +425,7 @@ function calibrate(app: App, box: HTMLElement, done: (ms: number | null) => void
   // One shared audio context: iOS limits how many a page may open.
   const metro = app.metronome;
   if (!metro.unlock()) {
-    box.textContent = 'Le son n’est pas disponible sur cet appareil.';
+    box.textContent = 'Sound isn’t available on this device.';
     done(null);
     return () => undefined;
   }
@@ -438,7 +438,7 @@ function calibrate(app: App, box: HTMLElement, done: (ms: number | null) => void
     if (b >= 0) clickTimes.push(t);
   }
   const gaps: number[] = [];
-  box.textContent = 'Écoute… joue sur chaque clic après les 4 premiers.';
+  box.textContent = 'Listen… play on each click after the first 4.';
   const off = app.bus.on((e) => {
     if (!e.on) return;
     const near = clickTimes.reduce((a, t) => (Math.abs(t - e.time) < Math.abs(a - e.time) ? t : a), Infinity);
@@ -448,13 +448,13 @@ function calibrate(app: App, box: HTMLElement, done: (ms: number | null) => void
   const timer = window.setTimeout(() => {
     off();
     if (gaps.length < 5) {
-      box.textContent = 'Pas assez de notes captées. Si tu n’entends pas les clics, utilise « Tester le son ».';
+      box.textContent = 'Not enough notes caught. If you can’t hear the clicks, use “Test the sound”.';
       done(null);
       return;
     }
     const s = [...gaps].sort((a, b) => a - b);
     const med = s[s.length >> 1];
-    box.textContent = `Latence mesurée : ${Math.round(med)} ms.`;
+    box.textContent = `Measured latency: ${Math.round(med)} ms.`;
     done(med);
   }, t0 + 8 * spb + 600 - performance.now());
   return () => {
