@@ -1,5 +1,5 @@
 import { currentLesson, currentPiece, dailyPlan, lessonDone, type Activity } from '../curriculum/coach';
-import { LESSONS, MASTERY } from '../curriculum/lessons';
+import { LESSONS, MASTERY, type Lesson } from '../curriculum/lessons';
 import { PIECE_STAGES, PIECES } from '../curriculum/pieces';
 import { DRILLS } from '../curriculum/technique';
 import { EAR_LEVELS } from '../curriculum/ear';
@@ -9,7 +9,7 @@ import type { App } from './app';
 import { button, h, iconButton, navDock, percent, themeButton, topBar } from './dom';
 import { iconSvg } from './icons';
 import { AsciiTorus } from './ascii';
-import { dm, led, pad2, readout, reducedMotion, setDm } from './kit';
+import { arrowNav, dm, led, pad2, readout, reducedMotion, setDm } from './kit';
 import { activityKey, doneToday, kindLabel, minutesOf } from './session-log';
 import { nameOct, nameOf } from './player';
 
@@ -305,22 +305,117 @@ export function renderHome(root: HTMLElement, app: App): () => void {
   };
 }
 
-/** The whole path, current lesson in view. */
+/**
+ * The path as a circuit board: one trace that snakes from row to row, one
+ * station per lesson. Reading lessons are round pads, lessons played in time
+ * square ones. Mastered stations and the trace up to the current lesson are
+ * lit; the current one pulses. Stations are buttons: tap, or arrow keys and
+ * Enter.
+ */
+function pathMap(app: App, cur: Lesson | null | undefined): { el: HTMLElement; destroy: () => void } {
+  const p = app.progress;
+  const box = h('div', 'pathmap');
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', 'The path, lesson by lesson');
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'pm-traces');
+  svg.setAttribute('aria-hidden', 'true');
+  box.append(svg);
+  const stations = LESSONS.map((l) => {
+    const done = lessonDone(p, l);
+    const started = !!p.lessons[l.id]?.sessions.length;
+    const state = done ? 'done' : l === cur ? 'current' : started ? 'started' : 'ahead';
+    const b = button('', `station ${state} ${l.mode === 'rhythm' ? 'rhythm' : 'wait'}`, () => app.go(`#/lesson/${l.id}`));
+    b.setAttribute('aria-label', `Lesson ${l.number}: ${l.title}${done ? ', mastered' : l === cur ? ', up next' : started ? ', started' : ''}`);
+    b.title = l.title;
+    b.append(h('span', 'st-pad'), h('span', 'st-n', pad2(l.number)), h('span', 'st-t', l.title.replace(' · ', ', ')));
+    box.append(b);
+    return b;
+  });
+  const curIndex = cur ? LESSONS.indexOf(cur) : LESSONS.length;
+
+  const layout = () => {
+    const w = box.clientWidth;
+    if (!w) return;
+    const cols = w >= 900 ? 7 : w >= 600 ? 5 : 4;
+    const rowH = w >= 600 ? 104 : 96;
+    const padX = 34;
+    const cellW = (w - 2 * padX) / (cols - 1);
+    const rows = Math.ceil(LESSONS.length / cols);
+    const height = rows * rowH + 8;
+    box.style.height = `${height}px`;
+    svg.setAttribute('viewBox', `0 0 ${w} ${height}`);
+    svg.setAttribute('width', String(w));
+    svg.setAttribute('height', String(height));
+    const pos = LESSONS.map((_, i) => {
+      const r = Math.floor(i / cols);
+      const c = i % cols;
+      const x = padX + (r % 2 ? cols - 1 - c : c) * cellW;
+      return { x, y: 26 + r * rowH, r };
+    });
+    stations.forEach((b, i) => {
+      b.style.left = `${pos[i].x}px`;
+      b.style.top = `${pos[i].y}px`;
+    });
+    // The trace: straight runs along each row, a chamfered drop at the ends, like a PCB track.
+    svg.innerHTML = '';
+    const seg = (d: string, lit: boolean) => {
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('class', lit ? 'trace lit' : 'trace');
+      svg.append(path);
+    };
+    for (let i = 0; i + 1 < pos.length; i++) {
+      const a = pos[i];
+      const b = pos[i + 1];
+      const lit = i + 1 <= curIndex;
+      if (a.r === b.r) seg(`M${a.x} ${a.y} H${b.x}`, lit);
+      else {
+        // Down the edge of the board: out, a 45° turn, down, back in.
+        const side = a.r % 2 ? -1 : 1;
+        const out = a.x + side * 20;
+        const k = 12;
+        seg(`M${a.x} ${a.y} H${out - side * k} L${out} ${a.y + k} V${b.y - k} L${out - side * k} ${b.y} H${b.x}`, lit);
+      }
+    }
+  };
+  const ro = new ResizeObserver(layout);
+  ro.observe(box);
+  arrowNav(box, '.station', ['ArrowLeft', 'ArrowRight']);
+  return { el: box, destroy: () => ro.disconnect() };
+}
+
+/** The whole path: the circuit map, then every lesson in detail. */
 export function renderPath(root: HTMLElement, app: App): () => void {
   const p = app.progress;
   const view = h('div', 'subpage');
   view.append(topBar(app, 'Path', () => app.go('#/')));
-  const page = h('div', 'page');
+  const page = h('div', 'page wide path');
   const mastered = LESSONS.filter((l) => lessonDone(p, l)).length;
+  const head = h('div', 'tech-head');
+  head.append(h('h1', 'title', 'The path'), readout('Mastered', dm(`${pad2(mastered)}/${LESSONS.length}`)));
   page.append(
-    h('p', 'kicker', `${mastered} / ${LESSONS.length} mastered`),
-    h('h1', 'title', 'The path'),
+    head,
     h('p', 'sub', `${LESSONS.length} lessons, from C position to six-eight. A lesson is mastered after two good days: the next day counts as much as the first.`)
   );
-  page.append(h('div', 'list-gap'));
   const cur = currentLesson(p);
+  const map = pathMap(app, cur);
+  const legend = h('p', 'pm-legend');
+  legend.append(
+    h('span', 'pm-key wait'),
+    document.createTextNode(' reading'),
+    h('span', 'pm-key rhythm'),
+    document.createTextNode(' in time'),
+    h('span', 'pm-key lit'),
+    document.createTextNode(' mastered'),
+    h('span', 'pm-key now'),
+    document.createTextNode(' up next · ← → to move, Enter to open')
+  );
+  page.append(map.el, legend);
+
+  page.append(h('h2', 'sect', 'Lessons'));
   const list = h('ol', 'lessons');
-  let curEl: HTMLElement | null = null;
   for (const l of LESSONS) {
     const rec = p.lessons[l.id];
     const done = lessonDone(p, l);
@@ -335,16 +430,16 @@ export function renderPath(root: HTMLElement, app: App): () => void {
       st = `${validatedDays(rec)} / ${MASTERY.days} days passed · last run ${percent(last.accuracy)}`;
     } else st = l === cur ? 'Up next' : l.mode === 'rhythm' ? 'In time' : 'Reading';
     meta.append(h('div', 'st', st));
-    li.append(h('div', 'num', done ? '✓' : String(l.number)), meta, button(l === cur ? 'Play' : 'Open', l === cur ? 'btn primary' : 'btn', () => app.go(`#/lesson/${l.id}`)));
-    if (l === cur) curEl = li;
+    li.append(h('div', 'num', done ? '■' : pad2(l.number)), meta, button(l === cur ? 'Play' : 'Open', l === cur ? 'btn primary' : 'btn', () => app.go(`#/lesson/${l.id}`)));
     list.append(li);
   }
   page.append(list);
   view.append(page);
   root.append(view);
-  // Open on the lesson in progress, not on lesson 1.
-  requestAnimationFrame(() => curEl?.scrollIntoView({ block: 'center' }));
-  return () => view.remove();
+  return () => {
+    map.destroy();
+    view.remove();
+  };
 }
 
 /** The notes read least well, for the progress page. */
