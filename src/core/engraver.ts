@@ -23,19 +23,25 @@ export interface Palette {
   labelHalo: string;
 }
 
+/* Ink on ivory, like an engraved edition. Colour is kept for the playing. */
 export const LIGHT: Palette = {
-  paper: '#fbfaf7', ink: '#201b13', played: '#cfc8bb', rest: '#8a8378', restPlayed: '#e2dccd',
-  staff: '#ddd5c4', bar: '#a89e8c', accent: '#d9481c', good: '#2e8b57', early: '#2f6fd6', late: '#d98a1c', bad: '#d32f2f',
-  halo: 'rgba(217,72,28,0.13)', haloBad: 'rgba(211,47,47,0.16)', labelHalo: 'rgba(251,250,247,0.92)'
+  paper: '#f3efe6', ink: '#1c1a17', played: '#c8c1b3', rest: '#2a2722', restPlayed: '#d8d2c5',
+  staff: '#d2cbbd', bar: '#a49c8d', accent: '#1c1a17', good: '#2f7d5b', early: '#3466c9', late: '#c98425', bad: '#c2412f',
+  halo: 'rgba(28,26,23,0.075)', haloBad: 'rgba(194,65,47,0.13)', labelHalo: 'rgba(243,239,230,0.94)'
 };
 
+/* The same page by lamplight. */
 export const DARK: Palette = {
-  paper: '#1a1916', ink: '#ece6da', played: '#5c564c', rest: '#9a9284', restPlayed: '#4a463f',
-  staff: '#4a453c', bar: '#857c6d', accent: '#f0703f', good: '#4cc17f', early: '#6aa3ff', late: '#e8a640', bad: '#f0605c',
-  halo: 'rgba(240,112,63,0.22)', haloBad: 'rgba(240,96,92,0.25)', labelHalo: 'rgba(26,25,22,0.92)'
+  paper: '#141311', ink: '#ece6da', played: '#55504a', rest: '#d9d2c4', restPlayed: '#3f3b36',
+  staff: '#3a3631', bar: '#6f685e', accent: '#ece6da', good: '#5cc08f', early: '#7ea9ff', late: '#e8a54b', bad: '#f06a55',
+  halo: 'rgba(236,230,218,0.09)', haloBad: 'rgba(240,106,85,0.18)', labelHalo: 'rgba(20,19,17,0.94)'
 };
 
 let P: Palette = LIGHT;
+
+/** Bar numbers and labels: the app's serif when loaded, else the system's. */
+const NUM_FONT = '"Instrument Serif", Georgia, serif';
+const UI_FONT = '"Geist Variable", system-ui, sans-serif';
 
 export function setPalette(p: Palette): void {
   P = p;
@@ -177,6 +183,10 @@ export interface DrawState {
   ghosts?: ReadonlyMap<NoteItem, number>;
   /** Space kept free above and below the staves (px), e.g. for the timing lanes. */
   margin?: number;
+  /** Bar numbers above the staff (default true; the scrolling view shows the bar elsewhere). */
+  barNumbers?: boolean;
+  /** Overlay only: horizontal spans (px) where the staff lines are redrawn above the music. */
+  staffSpans?: [number, number][];
   /** Repaint only this horizontal band (CSS px), leaving the rest of the canvas as it is. */
   region?: [number, number];
 }
@@ -282,7 +292,8 @@ export class ScoreRenderer {
     let SP = 10 * U;
     // A lone staff still needs room for ledger lines and note names below it.
     const mg = 2 * (s.margin ?? 0);
-    const maxSP = single ? (h - 20 - mg) / 11 : (h - 26 - mg) / 16.8;
+    // Staves plus about two ledger lines of room on each side.
+    const maxSP = single ? (h - 8 - mg) / 10 : (h - 8 - mg) / 19;
     if (SP > maxSP) SP = Math.max(4, maxSP);
     // Narrow screens (phone in portrait): keep a few notes of look-ahead visible.
     SP = Math.max(4, Math.min(SP, w / 26));
@@ -290,8 +301,8 @@ export class ScoreRenderer {
     if (s.sp) SP = s.sp;
     const staffH = 4 * SP;
     const gap = 6.5 * SP;
-    const contentTotal = single ? staffH + 2 * SP : staffH * 2 + gap + 18;
-    const trebleTop = Math.max(22, (h - contentTotal) / 2);
+    const contentTotal = single ? staffH : staffH * 2 + gap;
+    const trebleTop = Math.max(2.4 * SP + (s.margin ?? 0), Math.round((h - contentTotal) / 2));
     const trebleBottom = trebleTop + staffH;
     const bassTop = trebleBottom + gap;
     const bassBottom = bassTop + staffH;
@@ -329,6 +340,16 @@ export class ScoreRenderer {
     };
   }
 
+  /** Right edge (px) of the pinned clefs and key, once bar 1 has scrolled away; null before. */
+  pinEdge(score: Score, s: DrawState): number | null {
+    const g = this.geom(score, s);
+    if (!g.m0 || g.xOf(g.m0.startBeat) - g.lead >= 0) return null;
+    const cur = score.measures[measureAt(score, Math.max(0, s.beat))] ?? g.m0;
+    const clefW = Math.max(gbox('gClef', 4 * g.SP).w, gbox('fClef', 4 * g.SP).w);
+    const pinW = 1.0 * g.SP + clefW + 0.4 * g.SP + Math.abs(cur.key) * 1.08 * g.SP + 0.9 * g.SP;
+    return Math.round(pinW + 0.6 * g.SP);
+  }
+
   /** Only the parts that move with the view: pinned clefs and the cursor. */
   drawOverlay(score: Score, s: DrawState, clear = false): void {
     if (this.w < 2 || this.h < 2) return;
@@ -352,7 +373,9 @@ export class ScoreRenderer {
       ctx.clip();
     }
     ctx.fillStyle = P.paper;
-    ctx.fillRect(rx0, 0, rx1 - rx0, h);
+    // One pixel of bleed: a canvas a fraction of a pixel taller than h would
+    // otherwise keep a dark unpainted row at its edge.
+    ctx.fillRect(rx0 - 1, -1, rx1 - rx0 + 2, h + 2);
 
     const g = this.geom(score, s);
     const { U, single, SP, trebleTop, trebleBottom, bassBottom, staffTop, staffBottom, bottomIdx, yIdxFor, lead, pxQ, anchorX, xOf } = g;
@@ -401,10 +424,12 @@ export class ScoreRenderer {
       ctx.moveTo(lineX, trebleTop);
       ctx.lineTo(lineX, single ? trebleBottom : bassBottom);
       ctx.stroke();
-      ctx.fillStyle = P.bar;
-      ctx.font = `${10 * U}px system-ui, sans-serif`;
-      ctx.textAlign = 'left';
-      ctx.fillText(String(m.label ?? m.number), bx + 4 * U, trebleTop - 6 * U);
+      if (s.barNumbers !== false) {
+        ctx.fillStyle = P.bar;
+        ctx.font = `italic ${Math.max(9, 0.95 * SP)}px ${NUM_FONT}`;
+        ctx.textAlign = 'left';
+        ctx.fillText(String(m.label ?? m.number), lineX + 0.3 * SP, trebleTop - 0.7 * SP);
+      }
       this.drawMeasureHeader(score, m, m.number === 1 ? lineX : bx, SP, staffTop, bottomIdx, yIdxFor, single);
       if (m.dynamic) {
         // Below a lone staff, or between the two staves of a grand staff.
@@ -434,10 +459,16 @@ export class ScoreRenderer {
         if (c.mark !== 'current' && c.mark !== 'bad') continue;
         const yIdx = yIdxFor(c.staff);
         ctx.fillStyle = c.mark === 'bad' ? P.haloBad : P.halo;
+        ctx.strokeStyle = c.mark === 'bad' ? P.bad : P.ink;
+        ctx.lineWidth = 1;
         for (const n of c.members) {
+          // A soft disc and a fine ring: the note to play now, unmistakable but quiet.
           ctx.beginPath();
-          ctx.arc(c.x + headW0 / 2, yIdx(idxOf(n)), 1.5 * SP, 0, Math.PI * 2);
+          ctx.arc(c.x + headW0 / 2, yIdx(idxOf(n)), 1.45 * SP, 0, Math.PI * 2);
           ctx.fill();
+          ctx.globalAlpha = 0.28;
+          ctx.stroke();
+          ctx.globalAlpha = 1;
         }
       }
     }
@@ -458,7 +489,7 @@ export class ScoreRenderer {
           drawStream(ctx, list.filter((c) => c.voice === v), {
             voiceDir,
             st, SP, staffTop, staffBottom, bottomIdx, yIdx: yIdxFor(st), midIdx: bottomIdx[st] + 8,
-            acc, fingers: s.fingers !== false, beamUnit, barStart: m.startBeat, holdFlags: s.holdFlags, ghosts: s.ghosts
+            acc, fingers: s.fingers !== false, beamUnit, barStart: m.startBeat, barLen: m.length, pxQ, holdFlags: s.holdFlags, ghosts: s.ghosts
           });
         }
       }
@@ -491,7 +522,7 @@ export class ScoreRenderer {
 
     if (s.names || s.labels?.size) {
       ctx.textAlign = 'center';
-      ctx.font = `600 ${Math.max(9, 1.1 * SP)}px system-ui, sans-serif`;
+      ctx.font = `560 ${Math.max(9, 1.05 * SP)}px ${UI_FONT}`;
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = P.labelHalo;
       for (let j = 0; j < visible.length; j++) {
@@ -539,14 +570,49 @@ export class ScoreRenderer {
       this.drawMeasureHeader(score, { ...cur, number: 1, keyChange: true, time: null }, 0, SP, staffTop, bottomIdx, yIdxFor, single);
     }
 
+    if (s.staffSpans?.length) {
+      ctx.strokeStyle = P.staff;
+      ctx.lineWidth = 1;
+      for (const [a, b] of s.staffSpans) {
+        for (let st = 0; st < stCount; st++) {
+          for (let l = 0; l < 5; l++) {
+            const y = staffTop[st] + l * SP;
+            ctx.beginPath();
+            ctx.moveTo(a, y);
+            ctx.lineTo(b, y);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
     if (s.cursor === false) return;
-    const px = xOf(s.beat);
+    // The playhead: a fine rule with a small mark at each end, in ink.
+    const px = Math.round(xOf(s.beat)) + 0.5;
+    const top = trebleTop - 1.1 * SP;
+    const bottom = (single ? trebleBottom : bassBottom) + 1.1 * SP;
+    ctx.save();
     ctx.strokeStyle = P.accent;
-    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(px, trebleTop - 8);
-    ctx.lineTo(px, (single ? trebleBottom : bassBottom) + 8);
+    ctx.moveTo(px, top);
+    ctx.lineTo(px, bottom);
     ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = P.accent;
+    const t = 0.42 * SP;
+    ctx.beginPath();
+    ctx.moveTo(px - t, top - t * 1.2);
+    ctx.lineTo(px + t, top - t * 1.2);
+    ctx.lineTo(px, top);
+    ctx.closePath();
+    ctx.moveTo(px - t, bottom + t * 1.2);
+    ctx.lineTo(px + t, bottom + t * 1.2);
+    ctx.lineTo(px, bottom);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   private drawMeasureHeader(
@@ -698,6 +764,9 @@ interface StreamEnv {
   /** Beams group notes within this many beats from the bar start (1, or 1.5 in 6/8). */
   beamUnit: number;
   barStart: number;
+  /** Bar length (beats) and horizontal space per beat, to centre a whole-bar rest. */
+  barLen: number;
+  pxQ: number;
 }
 
 function drawStream(ctx: CanvasRenderingContext2D, list: Cluster[], e: StreamEnv): void {
@@ -728,7 +797,10 @@ function drawStream(ctx: CanvasRenderingContext2D, list: Cluster[], e: StreamEnv
     ctx.fillStyle = color;
 
     if (c.rest) {
-      drawRest(ctx, c, e.staffTop[st], SP, color);
+      // A rest filling the whole bar sits in the middle of it, as in print.
+      const whole = c.base >= 4 && Math.abs(c.beat - e.barStart) < 1e-6 && c.dur >= e.barLen - 1e-6;
+      const rx = whole ? c.x - 0.65 * SP + (e.barLen * e.pxQ) / 2 - gbox('restWhole', 4 * SP).w / 2 : c.x;
+      drawRest(ctx, { ...c, x: rx }, e.staffTop[st], SP, color);
       // A dotted rest keeps its dot (whole-bar rests are written without one).
       for (let d = 0; d < c.primary.dots && c.base < 4; d++) {
         drawG('augmentationDot', 2.7 * SP, c.x + 1.35 * SP + d * 0.8 * SP, e.staffTop[st] + 1.5 * SP, 'cink');
@@ -768,7 +840,7 @@ function drawStream(ctx: CanvasRenderingContext2D, list: Cluster[], e: StreamEnv
         const above = c.base < 4 ? !up : st === 0;
         const fy = y + (above ? -1.75 : 1.75) * SP;
         ctx.save();
-        ctx.font = `700 ${1.25 * SP}px system-ui, sans-serif`;
+        ctx.font = `600 ${1.12 * SP}px ${UI_FONT}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(String(n.finger), gx + hw / 2, fy);
@@ -783,11 +855,13 @@ function drawStream(ctx: CanvasRenderingContext2D, list: Cluster[], e: StreamEnv
     if (c.base < 4 && !inBeam.has(c)) {
       const up = stemUp(c, e);
       const sx = up ? c.x + headW - 0.8 : c.x + 0.8;
-      const yAvg = avgY(c, yIdx);
-      const tip = up ? yAvg - 3.3 * SP : yAvg + 3.3 * SP;
+      const [near, far] = headSpan(c, yIdx, up);
+      // Three and a half spaces past the nearest head, and at least to the middle line.
+      const mid = yIdx(e.midIdx);
+      const tip = up ? Math.min(near - 3.4 * SP, mid) : Math.max(near + 3.4 * SP, mid);
       stemStyle(ctx, c, e, color);
       ctx.beginPath();
-      ctx.moveTo(sx, yAvg);
+      ctx.moveTo(sx, far);
       ctx.lineTo(sx, tip);
       ctx.stroke();
       ctx.strokeStyle = color;
@@ -901,44 +975,89 @@ function avgY(c: Cluster, yIdx: (i: number) => number): number {
   return s / c.members.length;
 }
 
+/** Heads of a cluster: [nearest the stem tip, furthest from it] (y). */
+function headSpan(c: Cluster, yIdx: (i: number) => number, up: boolean): [number, number] {
+  const ys = c.members.map((n) => yIdx(idxOf(n)));
+  const top = Math.min(...ys);
+  const bottom = Math.max(...ys);
+  return up ? [top, bottom] : [bottom, top];
+}
+
+/**
+ * A beamed group as engraved: the beam follows the contour of the notes,
+ * gently (one staff space of slope at most), flat when an inner note is the
+ * extreme, and every stem keeps a comfortable length.
+ */
 function drawBeamGroup(ctx: CanvasRenderingContext2D, group: Cluster[], e: StreamEnv): void {
   const { SP, yIdx, st } = e;
   const headW = gbox('noteheadBlack', 4 * SP).w;
   const up = stemUp(group[0], e);
-  const stemXs = group.map((c) => (up ? c.x + headW - 0.8 : c.x + 0.8));
-  const tips = group.map((c) => {
-    const y = avgY(c, yIdx);
-    return up ? y - 3.3 * SP : y + 3.3 * SP;
-  });
-  let bY = up ? Math.min(...tips) : Math.max(...tips);
-  bY = Math.min(e.staffBottom[st] + 2.2 * SP, Math.max(e.staffTop[st] - 2.2 * SP, bY));
-  const color = clusterColor(group[0], st);
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
+  const xs = group.map((c) => (up ? c.x + headW - 0.8 : c.x + 0.8));
+  const spans = group.map((c) => headSpan(c, yIdx, up));
+  const near = spans.map((sp) => sp[0]);
+  const counts = group.map((c) => Math.max(1, Math.round(-Math.log2(c.base))));
+  const layers = Math.max(...counts);
+  const beamH = 0.5 * SP;
+  const gap = 0.25 * SP;
+  const n = group.length;
+  const dx = xs[n - 1] - xs[0] || 1;
+  // Slope from the outer notes, unless an inner note goes further out.
+  const outer = (y: number) => (up ? -y : y);
+  const ends = Math.max(outer(near[0]), outer(near[n - 1]));
+  const innerExtreme = near.slice(1, -1).some((y) => outer(y) > ends + 1e-6);
+  let rise = innerExtreme ? 0 : near[n - 1] - near[0];
+  rise = Math.max(-SP, Math.min(SP, rise * 0.5));
+  if (Math.abs(rise) < 0.12 * SP) rise = 0;
+  const slope = rise / dx;
+  // Shortest stem: three spaces, a little more for each extra beam.
+  const minLen = 3 * SP + (layers - 1) * 0.5 * SP;
+  let b = up ? Infinity : -Infinity;
+  for (let j = 0; j < n; j++) {
+    const v = near[j] + (up ? -minLen : minLen) - slope * (xs[j] - xs[0]);
+    b = up ? Math.min(b, v) : Math.max(b, v);
+  }
+  // Notes far outside the staff: the beam still reaches the middle line.
+  const mid = yIdx(e.midIdx);
+  const at = (x: number) => b + slope * (x - xs[0]);
+  if (up && at(xs[0]) > mid && at(xs[n - 1]) > mid) b -= Math.min(at(xs[0]), at(xs[n - 1])) - mid;
+  if (!up && at(xs[0]) < mid && at(xs[n - 1]) < mid) b += mid - Math.max(at(xs[0]), at(xs[n - 1]));
+
   group.forEach((c, j) => {
     stemStyle(ctx, c, e, clusterColor(c, st));
     ctx.beginPath();
-    ctx.moveTo(stemXs[j], avgY(c, yIdx));
-    ctx.lineTo(stemXs[j], up ? bY + 0.3 * SP : bY - 0.3 * SP);
+    ctx.moveTo(xs[j], spans[j][1]);
+    ctx.lineTo(xs[j], at(xs[j]) + (up ? 0.2 : -0.2) * SP);
     ctx.stroke();
   });
-  ctx.strokeStyle = color;
   ctx.lineWidth = 1.6;
   ctx.lineCap = 'butt';
-  const counts = group.map((c) => Math.round(-Math.log2(c.base)));
-  const layers = Math.max(...counts);
-  const beamH = 0.5 * SP;
-  const gap = 0.28 * SP;
+  // Beams in the group's colour when its notes agree, else in ink.
+  const colours = new Set(group.map((c) => clusterColor(c, st)));
+  ctx.fillStyle = colours.size === 1 ? [...colours][0] : P.ink;
+  ctx.strokeStyle = ctx.fillStyle;
+  const stub = 1.1 * SP;
   for (let i = 0; i < layers; i++) {
-    for (let j = 0; j < group.length; j++) {
+    const off = up ? i * (beamH + gap) : -i * (beamH + gap) - beamH;
+    for (let j = 0; j < n; j++) {
       if (counts[j] <= i) continue;
-      let x1 = stemXs[j];
-      let x2 = x1;
-      if (j + 1 < group.length && counts[j + 1] > i) x2 = stemXs[j + 1];
+      let x1 = xs[j];
+      let x2: number;
+      if (j + 1 < n && counts[j + 1] > i) x2 = xs[j + 1];
       else if (j > 0 && counts[j - 1] > i) continue;
-      else x2 = x1 + 1.1 * SP;
-      const y = up ? bY + i * (beamH + gap) : bY - beamH - i * (beamH + gap);
-      ctx.fillRect(x1, y, Math.max(0.4 * SP, x2 - x1), beamH);
+      else if (j + 1 < n) x2 = x1 + stub;
+      else {
+        x2 = x1;
+        x1 = x1 - stub;
+      }
+      const y1 = at(x1) + off;
+      const y2 = at(x2) + off;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.lineTo(x2, y2 + beamH);
+      ctx.lineTo(x1, y1 + beamH);
+      ctx.closePath();
+      ctx.fill();
     }
   }
 }
@@ -946,7 +1065,7 @@ function drawBeamGroup(ctx: CanvasRenderingContext2D, group: Cluster[], e: Strea
 function drawLedger(ctx: CanvasRenderingContext2D, x: number, y: number, SP: number, headW: number): void {
   ctx.lineWidth = 1.2;
   ctx.beginPath();
-  ctx.moveTo(x - 0.6 * SP, y);
-  ctx.lineTo(x + headW + 0.6 * SP, y);
+  ctx.moveTo(x - 0.4 * SP, y);
+  ctx.lineTo(x + headW + 0.4 * SP, y);
   ctx.stroke();
 }

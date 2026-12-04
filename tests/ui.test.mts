@@ -144,7 +144,8 @@ const startExercise = async (page: Page) => {
   await page.waitForSelector('.tiles');
   ok(!(await page.isVisible('.hero')), 'welcome card gone');
   ok((await page.textContent('.tile.path .tile-line'))!.includes('Jouer en rythme'), 'home: the path tile shows the rhythm lesson');
-  ok(((await page.evaluate(`document.documentElement.scrollHeight`)) as number) < 1300, 'home: about one screen, no long list');
+  const homeH = (await page.evaluate(`document.documentElement.scrollHeight`)) as number;
+  ok(homeH < 1800 && (await page.locator('.home .lessons').count()) === 0, `home: no long list, the path has its own page (${homeH}px)`);
   await page.click('.tile.path');
   await page.waitForSelector('.lessons');
   ok((await page.textContent('.lesson.current .t')) === 'Jouer en rythme', 'path page: current lesson is the rhythm one');
@@ -172,9 +173,14 @@ const startExercise = async (page: Page) => {
     const a = new DOMMatrix(getComputedStyle(strip).transform).m41;
     await new Promise((r) => setTimeout(r, 500));
     const b = new DOMMatrix(getComputedStyle(strip).transform).m41;
-    return { anims: strip.getAnimations().length, moved: a - b, canvases: document.querySelectorAll('.stage canvas.strip').length, wide: strip.getBoundingClientRect().width > innerWidth };
-  })()`)) as { anims: number; moved: number; canvases: number; wide: boolean };
-  ok(scroll.anims === 1 && scroll.moved > 20 && scroll.canvases === 1 && scroll.wide, `rhythm: one score canvas, slid by animation (${JSON.stringify(scroll)})`);
+    const chunks = [...document.querySelectorAll('.stage .strip .strip-chunk')];
+    return {
+      anims: strip.getAnimations().length, moved: a - b, chunks: chunks.length, wide: strip.getBoundingClientRect().width > innerWidth,
+      // Every painted piece at the screen's full pixel density: sharp however long the score.
+      sharp: chunks.every((c) => Math.abs(c.width / parseFloat(c.style.width) - Math.min(3, devicePixelRatio)) < 0.01)
+    };
+  })()`)) as { anims: number; moved: number; chunks: number; wide: boolean; sharp: boolean };
+  ok(scroll.anims === 1 && scroll.moved > 20 && scroll.chunks >= 1 && scroll.chunks <= 6 && scroll.wide && scroll.sharp, `rhythm: score painted in a few sharp pieces, slid by animation (${JSON.stringify(scroll)})`);
   await page.waitForSelector('.results', { timeout: 60000 });
   const rr = await page.textContent('.results');
   ok(!!rr && rr.includes('Séance validée'), `rhythm lesson validated when played in time (${rr?.slice(0, 80)})`);
@@ -202,19 +208,19 @@ const startExercise = async (page: Page) => {
   const label = await page.evaluate(`[...document.querySelectorAll('.ex-options .btn')].map((b) => b.textContent).find((t) => t.startsWith('Cache'))`);
   ok(label === 'Cache : 1 temps', `look-ahead: curtain on by default (${label})`);
   await startExercise(page);
+  await page.waitForTimeout(300);
   const curtain = (await page.evaluate(`(() => {
-    const m = document.querySelector('.strip-mask');
-    const r = m.getBoundingClientRect();
-    return { hidden: m.hidden, w: r.width };
-  })()`)) as { hidden: boolean; w: number };
-  ok(!curtain.hidden && curtain.w > 20, `look-ahead: curtain shown (${JSON.stringify(curtain)})`);
+    const v = document.querySelector('.strip-view');
+    return { beats: v.dataset.veil, mask: v.style.maskImage || v.style.webkitMaskImage || '' };
+  })()`)) as { beats: string; mask: string };
+  ok(curtain.beats === '1' && curtain.mask.includes('transparent'), `look-ahead: the veil hides the next beat (${JSON.stringify(curtain)})`);
   await page.click('.tools .btn[aria-label="Recommencer"]');
   await page.click('.ex-options .btn:has-text("Cache")'); // 2 beats: harder, still counted
   ok(!(await page.isVisible('.assisted')), 'look-ahead: a bigger curtain keeps the session counted');
   await page.click('.ex-options .btn:has-text("Cache")'); // off
   ok(await page.isVisible('.assisted'), 'look-ahead: removing the curtain marks the session as not counted');
   await startExercise(page);
-  ok(await page.evaluate(`document.querySelector('.strip-mask').hidden`), 'look-ahead: curtain removed');
+  ok((await page.evaluate(`document.querySelector('.strip-view').dataset.veil`)) === '0', 'look-ahead: curtain removed');
 
   // Technique: a scale played in time is a clean run, and the tempo goes up.
   await page.goto('http://localhost:5199/#/technique');
@@ -265,12 +271,12 @@ const startExercise = async (page: Page) => {
     }
   });
   await page.waitForSelector('.results');
-  const loopBtn = page.locator('.results .btn', { hasText: 'Boucler mesures 3–4' });
+  const loopBtn = page.locator('.results .btn', { hasText: 'Boucler les mesures 3–4' });
   ok((await loopBtn.count()) === 1, `piece: loop on the bars that went wrong is offered (${(await page.textContent('.results'))?.slice(0, 160)})`);
   await loopBtn.click();
   ok((await page.textContent('.card.intro h2')) === 'Boucle · mesures 3 à 4', 'piece: loop opens on those bars');
   await page.goto('http://localhost:5199/#/morceau/hymne-joie');
-  ok((await page.locator('.btn', { hasText: 'Boucler mesures 3–4' }).count()) === 1, 'piece page: pending loop shown');
+  ok((await page.locator('.btn', { hasText: 'Boucler les mesures 3–4' }).count()) === 1, 'piece page: pending loop shown');
 
   // Ear training: eight phrases played back right first time move the level up.
   await page.goto('http://localhost:5199/#/oreille');
@@ -281,7 +287,7 @@ const startExercise = async (page: Page) => {
     await page.waitForFunction(() => document.querySelector('.ear-status')?.textContent?.startsWith('À toi'), null, { timeout: 15000 });
     const answer = JSON.parse((await page.evaluate(() => (document.querySelector('.ear') as HTMLElement).dataset.answer)) as string) as number[];
     for (const m of answer) await page.evaluate((n) => (window as unknown as { __midi: (s: number, n: number, v: number) => void }).__midi(0x90, n, 80), m);
-    await page.waitForFunction(() => document.querySelector('.ear-status')?.textContent?.startsWith('✓'));
+    await page.waitForFunction(() => document.querySelector('.ear-status')?.textContent?.startsWith('Du premier coup'));
     await page.click('.ear .actions .btn.primary');
   }
   await page.waitForSelector('.results');

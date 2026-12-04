@@ -9,7 +9,7 @@ import { buildTargets, RhythmSession, summarizeRhythm, WINDOWS, type RhythmSumma
 import { mountKeyboard } from '../input/keyboard';
 import type { NoteAttempt, SessionMetrics } from '../progress/store';
 import type { App } from './app';
-import { button, h, keepAwake, percent, reconnectButton, themeButton } from './dom';
+import { button, h, iconButton, keepAwake, percent, reconnectButton, themeButton } from './dom';
 
 export const nameOf = (midi: number): string => noteName(spellOfMidi(midi));
 
@@ -21,6 +21,16 @@ export function beatsText(b: number): string {
   const f = frac > 0.7 ? '¾' : frac > 0.4 ? '½' : frac > 0.1 ? '¼' : '';
   if (!whole) return `${f || '0'} temps`;
   return `${whole} temps${f ? ` ${f}` : ''}`;
+}
+
+/**
+ * Space per beat (in staff spaces): wide enough that the shortest notes of
+ * the score never touch, the scroll speed staying constant.
+ */
+function spacing(score: Score, mode: 'wait' | 'rhythm'): number {
+  const durs = score.measures.flatMap((m) => m.notes.filter((n) => !n.rest && !n.grace).map((n) => n.dur));
+  const shortest = Math.max(0.125, Math.min(1, ...durs));
+  return Math.min(10, Math.max(mode === 'wait' ? 4.5 : 5.5, 2.4 / shortest));
 }
 
 /** A tiny note: head coloured like the attack, stem like the hold. */
@@ -205,7 +215,8 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
   const progressFill = h('span');
   progress.append(progressFill);
   const bar = h('header', 'topbar');
-  bar.append(h('div', 'tb-title', cfg.title), source, count);
+  const barNow = h('div', 'bar-now');
+  bar.append(h('div', 'tb-title', cfg.title), source, barNow, count);
   view.append(bar, progress);
   const stage = h('div', 'stage');
   const countIn = h('div', 'countin');
@@ -221,10 +232,8 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
   const isAssisted = () => showNames || maskBeats < (cfg.mask ?? 0);
   // Bottom bar: what's said in wait mode, then start over and Retour, bottom-right.
   const tools = h('div', 'tools');
-  const restartBtn = button('↻', 'btn icon', () => restart());
-  restartBtn.setAttribute('aria-label', 'Recommencer');
-  restartBtn.title = 'Recommencer';
-  const back = button('Retour', 'btn back', cfg.onExit);
+  const restartBtn = iconButton('restart', 'Recommencer', 'btn', () => restart(), true);
+  const back = iconButton('back', 'Retour', 'btn back', cfg.onExit);
   // The piano dropped out? Reconnect right here, the run and the session stay.
   tools.append(reconnectButton(app), feedback, restartBtn, back);
   const kbdSlot = h('div', 'kbd-slot');
@@ -242,43 +251,47 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
     if (!overlay.isConnected) body.append(overlay);
   };
   const introCard = () => {
+    // A scrolling text, and a foot that stays: the settings and the start, always in reach.
     const card = h('div', 'card intro');
-    card.append(h('h2', undefined, cfg.intro.heading));
-    for (const p of cfg.intro.paragraphs) card.append(h('p', undefined, p));
-    if (cfg.intro.setup) card.append(h('p', 'setup', `🖐 ${cfg.intro.setup}`));
-    if (cfg.intro.criteria) card.append(h('p', 'rules', cfg.intro.criteria));
-    if (mode === 'rhythm') card.append(legend(score.staves > 1));
+    const text = h('div', 'card-body');
+    const foot = h('div', 'card-foot');
+    card.append(text, foot);
+    text.append(h('h2', undefined, cfg.intro.heading));
+    for (const p of cfg.intro.paragraphs) text.append(h('p', undefined, p));
+    if (cfg.intro.setup) text.append(h('p', 'setup', cfg.intro.setup));
+    if (cfg.intro.criteria) text.append(h('p', 'rules', cfg.intro.criteria));
     if (mode === 'rhythm') {
+      text.append(legend(score.staves > 1));
       const row = h('div', 'tempo-row');
       const val = h('span', 'tempo-val');
+      const warn = h('p', 'note tempo-warn');
       const sync = () => {
         val.textContent = `${bpm} bpm`;
         const below = cfg.targetBpm && bpm < cfg.targetBpm;
         warn.textContent = below ? `En dessous de ${cfg.targetBpm} bpm, la séance sert d’entraînement mais ne valide pas.` : '';
       };
-      const warn = h('p', 'note');
       row.append(
         h('span', undefined, 'Tempo'),
-        button('−', 'btn step', () => {
+        iconButton('minus', 'Plus lent', 'btn step', () => {
           bpm = Math.max(30, bpm - 4);
           sync();
-        }),
+        }, true),
         val,
-        button('+', 'btn step', () => {
+        iconButton('plus', 'Plus vite', 'btn step', () => {
           bpm = Math.min(160, bpm + 4);
           sync();
-        })
+        }, true)
       );
-      card.append(row, warn);
+      foot.append(row, warn);
       sync();
       if (!app.settings.calibrated && app.midi.connected) {
-        card.append(h('p', 'note', 'Piano en Bluetooth ? Calibre la latence une fois (Réglages) pour un jugement du rythme plus juste.'));
+        text.append(h('p', 'note', 'Piano en Bluetooth ? Calibre la latence une fois (Réglages) pour un jugement du rythme plus juste.'));
       }
-      card.append(options(), button('C’est parti', 'btn primary big', () => start()));
+      foot.append(options(), button('C’est parti', 'btn primary big', () => start()));
     } else {
-      card.append(options(), button('C’est parti', 'btn primary big', () => start()), h('p', 'hint', 'ou joue n’importe quelle note pour commencer'));
+      foot.append(options(), button('C’est parti', 'btn primary big', () => start()), h('p', 'hint', 'ou joue n’importe quelle note pour commencer'));
     }
-    card.append(button('📖 Un mot inconnu ? Lexique FR ↔ EN', 'btn quiet small lex-link', () => app.go('#/lexique')));
+    text.append(button('Un mot inconnu ? Le lexique français ↔ anglais', 'btn quiet small lex-link', () => app.go('#/lexique')));
     return card;
   };
   /** The settings of the run, as toggles on the intro card. */
@@ -327,7 +340,7 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
     lookahead: 0,
     names: false,
     zoom: 2.4,
-    pxPerBeat: mode === 'wait' ? 4.5 : 5.5,
+    pxPerBeat: spacing(score, mode),
     anchor: mode === 'wait' ? 0.08 : 0.12,
     cursor: mode === 'rhythm',
     fingers: cfg.fingers !== false,
@@ -387,8 +400,24 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
     shownProgress = v;
     progressFill.style.transform = `scaleX(${v})`;
   };
+  // The bar being played, in the top bar (the scrolling score has no bar numbers).
+  let shownBar = -1;
+  const setBar = (beat: number) => {
+    const i = measureAt(score, Math.max(0, beat));
+    if (i === shownBar) return;
+    shownBar = i;
+    const m = score.measures[i];
+    const last = score.measures[score.measures.length - 1];
+    barNow.textContent = `mes. ${m?.label ?? m?.number ?? 1} / ${last?.label ?? last?.number ?? 1}`;
+  };
+  setBar(0);
   const setCountIn = (text: string) => {
-    if (countIn.textContent !== text) countIn.textContent = text;
+    if (countIn.textContent === text) return;
+    countIn.textContent = text;
+    // Each beat of the count-in arrives with its own small movement.
+    countIn.style.animation = 'none';
+    void countIn.offsetWidth;
+    countIn.style.animation = '';
   };
 
   const markCurrent = () => {
@@ -460,6 +489,7 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
     sv.place(viewBeat, false);
     setFeedback('');
     setCountIn('');
+    setBar(viewBeat);
     setProgress(0);
     show(introCard());
   };
@@ -572,7 +602,7 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
                   }
         }, 600);
         const sameName = step.midis.some((m) => m % 12 === fb.played % 12);
-        let msg = sameName ? `${nameOf(fb.played)} : bonne note, mauvaise octave.` : `✗ Tu as joué ${nameOf(fb.played)}.`;
+        let msg = sameName ? `${nameOf(fb.played)} : bonne note, mauvaise octave.` : `Tu as joué ${nameOf(fb.played)}.`;
         if (fb.hint) {
           for (const n of step.notes) addLabel(n);
           msg += ` C’est ${step.midis.map(nameOf).join(' + ')} : regarde où ${step.midis.length > 1 ? 'ils se placent' : 'il se place'} sur la portée.`;
@@ -587,7 +617,7 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
         for (const n of step.notes) ghosts.delete(n);
         const clean = fb.result.wrong.length === 0;
         for (const n of step.notes) setMark(n, clean ? 'ok' : 'late');
-        setFeedback(clean ? '✓' : '✓ Trouvé.', clean ? 'good' : '');
+        setFeedback(clean ? 'Juste.' : 'Trouvé.', clean ? 'good' : '');
         markCurrent();
         sv.peek(false);
         applyMask();
@@ -615,7 +645,8 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
   let unmountKbd: (() => void) | null = null;
   const syncInput = () => {
     const piano = app.midi.connected;
-    source.textContent = piano && app.midi.status.state === 'ready' ? `🎹 ${app.midi.status.devices[0]}` : 'Clavier à l’écran';
+    source.textContent = piano && app.midi.status.state === 'ready' ? app.midi.status.devices[0] : 'Clavier à l’écran';
+    source.dataset.piano = piano ? '1' : '';
     if (!piano && !unmountKbd) {
       const [lo, hi] = keyboardRange(score);
       unmountKbd = mountKeyboard(kbdSlot, app.bus, lo, hi);
@@ -651,7 +682,8 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
     // Right hand's lane above the treble staff, left hand's under the bass staff.
     if (meter && cp) {
       const clamp = (y: number) => Math.max(LANE_H / 2 + 2, Math.min(r.height - LANE_H / 2 - 2, y));
-      const off = 1.5 * cp.SP + LANE_H / 2;
+      // Past about two ledger lines, in the room the score keeps free for the lanes.
+      const off = 2.3 * cp.SP + (LANE_H + 6) / 2;
       const ys = hands > 1 ? [clamp(cp.staffTop[0] - off), clamp(cp.staffBottom[1] + off)] : [clamp(cp.staffTop[0] - off)];
       meter.place(cp.x, ys);
     }
@@ -666,6 +698,7 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
       const target = wait?.current?.beat ?? (wait ? viewBeat : steps[0]?.beat ?? 0);
       if (Math.abs(target - viewBeat) > 1e-6) {
         viewBeat = target;
+        setBar(viewBeat);
         // Native glide to the next note, run by the compositor.
         sv.place(viewBeat, true);
       }
@@ -681,6 +714,7 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
         setMark(t.note, 'bad');
       }
       setCount(`${judged} / ${rhythm.targets.length}`);
+      setBar(viewBeat);
       setProgress(viewBeat / Math.max(1, lastEnd));
       if (viewBeat > Math.max(lastBeat + WINDOWS.max / msPerBeat + 1.5, lastEnd + 0.25)) finish(false);
     }

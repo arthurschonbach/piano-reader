@@ -1,5 +1,6 @@
 import { isDark } from '../core/settings';
 import type { App } from './app';
+import { iconSvg, type IconName } from './icons';
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -15,6 +16,17 @@ export function button(label: string, cls: string, onClick: () => void): HTMLBut
   return b;
 }
 
+/** A button with a line icon, and a visible label unless `iconOnly`. */
+export function iconButton(name: IconName, label: string, cls: string, onClick: () => void, iconOnly = false): HTMLButtonElement {
+  const b = button('', `${cls}${iconOnly ? ' icon' : ' with-icon'}`, onClick);
+  b.innerHTML = iconSvg(name);
+  if (iconOnly) {
+    b.setAttribute('aria-label', label);
+    b.title = label;
+  } else b.append(h('span', 'lbl', label));
+  return b;
+}
+
 /** Sun/moon button that flips the theme. */
 export function themeButton(app: App): HTMLButtonElement {
   const b = button('', 'btn icon theme-toggle', () => app.toggleTheme());
@@ -24,7 +36,7 @@ export function themeButton(app: App): HTMLButtonElement {
     if (b.dataset.mounted && !b.isConnected) return off();
     if (b.isConnected) b.dataset.mounted = '1';
     const dark = isDark(app.settings.theme);
-    b.textContent = dark ? '☀︎' : '☾';
+    b.innerHTML = iconSvg(dark ? 'sun' : 'moon');
     b.setAttribute('aria-label', dark ? 'Passer en thème clair' : 'Passer en thème sombre');
     b.title = b.getAttribute('aria-label')!;
   };
@@ -76,28 +88,35 @@ export interface CardAction {
 
 /** The end-of-exercise card: headline, figures, remarks, buttons. */
 export function resultCard(o: { title: string; stats: StatLine[]; notes?: string[]; list?: { heading: string; items: string[] }; actions: CardAction[]; celebrate?: string }): HTMLElement {
+  // The figures and remarks scroll; the way on stays at the foot.
   const card = h('div', 'card results');
-  card.append(h('h2', undefined, o.title));
-  if (o.celebrate) card.append(h('p', 'celebrate', o.celebrate));
-  if (o.stats.length) {
-    const grid = h('div', 'stats');
-    for (const s of o.stats) {
-      const el = h('div', `stat${s.ok === undefined ? '' : s.ok ? ' good' : ' bad'}`);
-      el.append(h('div', 'v', s.value), h('div', 'l', s.label));
-      grid.append(el);
-    }
-    card.append(grid);
-  }
-  for (const n of o.notes ?? []) card.append(h('p', 'note', n));
+  const body = h('div', 'card-body');
+  const foot = h('div', 'card-foot');
+  card.append(body, foot);
+  body.append(h('h2', undefined, o.title));
+  if (o.celebrate) body.append(h('p', 'celebrate', o.celebrate));
+  if (o.stats.length) body.append(statGrid(o.stats));
+  for (const n of o.notes ?? []) body.append(h('p', 'note', n));
   if (o.list && o.list.items.length) {
     const ul = h('ul', 'conf');
     for (const it of o.list.items) ul.append(h('li', undefined, it));
-    card.append(h('h3', undefined, o.list.heading), ul);
+    body.append(h('h3', undefined, o.list.heading), ul);
   }
   const actions = h('div', 'actions');
   for (const a of o.actions) actions.append(button(a.label, a.primary ? 'btn primary big' : 'btn', a.onClick));
-  card.append(actions);
+  foot.append(actions);
   return card;
+}
+
+/** Figures set like a score's tempo markings: a big numeral, a short line under it. */
+export function statGrid(stats: StatLine[]): HTMLElement {
+  const grid = h('div', 'stats');
+  for (const s of stats) {
+    const el = h('div', `stat${s.ok === undefined ? '' : s.ok ? ' good' : ' bad'}`);
+    el.append(h('div', 'v', s.value), h('div', 'l', s.label));
+    grid.append(el);
+  }
+  return grid;
 }
 
 /**
@@ -120,7 +139,7 @@ export function topBar(app: App, title: string, onBack: () => void, extra?: HTML
   const bar = h('header', 'topbar');
   bar.append(h('div', 'tb-title', title));
   if (extra) bar.append(extra);
-  const back = button('Retour', 'btn back', onBack);
+  const back = iconButton('back', 'Retour', 'btn back', onBack);
   back.setAttribute('aria-label', 'Retour');
   if (dockInto) dockInto.append(themeButton(app), back);
   else bar.append(navDock(themeButton(app), back));
@@ -138,6 +157,7 @@ export function reconnectButton(app: App, cls = ''): HTMLElement {
   el.setAttribute('role', 'status');
   const text = h('span', 'rc-text');
   const btn = button('Reconnecter', 'btn primary small', () => void app.midi.reconnect());
+  btn.setAttribute('data-role', 'reconnect');
   el.append(h('span', 'ps-dot'), text, btn);
   let off: () => void = () => undefined;
   const sync = () => {

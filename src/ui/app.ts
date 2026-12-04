@@ -59,6 +59,8 @@ export function createApp(): App {
     }
   };
   applyTheme(app.settings.theme);
+  // Canvases drawn before the serif arrived (bar numbers, fingering) are redrawn once it's there.
+  void document.fonts?.ready.then(() => fireTheme());
   onSystemTheme(() => {
     if (app.settings.theme === 'auto') fireTheme();
   });

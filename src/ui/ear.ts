@@ -114,7 +114,7 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
     if (ok && current.wrongs === 0) clean++;
     waitingNext = true;
     showAnswer(current.d);
-    status.textContent = ok ? (current.wrongs === 0 ? '✓ Du premier coup !' : '✓ Trouvé.') : 'Voici la réponse : écoute-la en la lisant.';
+    status.textContent = ok ? (current.wrongs === 0 ? 'Du premier coup.' : 'Trouvé.') : 'Voici la réponse : écoute-la en la lisant.';
     if (!ok) later(300, () => {
       if (current) busyUntil = performance.now() + playBeats(app, current.d.sound, current.d.level.kind === 'bass' ? CHORD_MS : NOTE_MS) + 150;
     });
@@ -174,7 +174,7 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
   );
   // The sound comes from this device: a quick test to set the volume first.
   intro.append(
-    h('p', 'setup', '🔊 Le son sort de cet appareil : monte le volume (et désactive le mode silencieux).'),
+    h('p', 'setup', 'Le son sort de cet appareil : monte le volume, et désactive le mode silencieux.'),
     button('Tester le son', 'btn', () => {
       app.metronome.unlock();
       playBeats(app, [[60], [64], [67], [72]], 380);
@@ -213,9 +213,9 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
       drawDots();
       feedback.dataset.tone = 'bad';
       if (fb.wrongs >= EAR_REVEAL_AFTER) {
-        feedback.textContent = `✗ ${nameOf(fb.played)}.`;
+        feedback.textContent = `${nameOf(fb.played)}, non.`;
         settle(false);
-      } else feedback.textContent = `✗ ${nameOf(fb.played)} : recommence depuis le début de la phrase.`;
+      } else feedback.textContent = `${nameOf(fb.played)} : reprends depuis le début de la phrase.`;
     }
   });
 

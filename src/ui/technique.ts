@@ -12,7 +12,7 @@ function drillRow(app: App, d: Drill, today: Drill | null, open: boolean): HTMLE
   meta.append(h('div', 't', d.title), h('div', 'd', d.desc));
   const bpm = rec?.bpm ?? d.startBpm;
   let st: string;
-  if (rec?.reached) st = `✓ Tempo final atteint · ${d.goalBpm} bpm`;
+  if (rec?.reached) st = `Tempo final atteint · ${d.goalBpm} bpm`;
   else if (rec?.sessions.length) st = `${bpm} / ${d.goalBpm} bpm · record ${rec.best || '—'}`;
   else st = `Départ à ${d.startBpm} bpm, objectif ${d.goalBpm}`;
   if (!open && d.after) st += ` · après la leçon ${lessonById(d.after)?.number ?? '?'}`;

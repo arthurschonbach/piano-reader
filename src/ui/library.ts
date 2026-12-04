@@ -5,12 +5,15 @@ import { currentPiece, duePieces } from '../curriculum/coach';
 import { importedPieces, PIECES, PIECE_STAGES, pieceById, pieceScore, pieceTags, type Piece } from '../curriculum/pieces';
 import { deleteImport, importFile } from '../progress/imports';
 import type { App } from './app';
-import { button, h, topBar } from './dom';
+import { button, h, iconButton, topBar } from './dom';
 
 export const LEVEL_NAMES = ['', 'Débutant', 'Facile', 'Moyen', 'Intermédiaire', 'Avancé'];
 
 export function levelBadge(level: number): HTMLElement {
-  const b = h('span', `level l${level}`, `${'●'.repeat(level)}${'○'.repeat(5 - level)} ${LEVEL_NAMES[level]}`);
+  const b = h('span', `level l${level}`);
+  const dots = h('span', 'level-dots');
+  for (let i = 1; i <= 5; i++) dots.append(h('i', i <= level ? 'on' : undefined));
+  b.append(dots, LEVEL_NAMES[level]);
   b.title = `Niveau ${level} sur 5`;
   return b;
 }
@@ -19,7 +22,7 @@ function status(app: App, pc: Piece): string {
   const r = app.progress.pieces[pc.id];
   const stage = r?.stage ?? 0;
   if (stage >= PIECE_STAGES.length) {
-    return duePieces(app.progress).some((x) => x.id === pc.id) ? '↻ Révision aujourd’hui' : `✓ Appris · révision le ${r?.due?.split('-').reverse().slice(0, 2).join('/')}`;
+    return duePieces(app.progress).some((x) => x.id === pc.id) ? 'Révision aujourd’hui' : `Appris · révision le ${r?.due?.split('-').reverse().slice(0, 2).join('/')}`;
   }
   if (stage > 0) return `Étape ${stage + 1} / ${PIECE_STAGES.length} · ${PIECE_STAGES[stage].label}`;
   return '';
@@ -75,7 +78,7 @@ export function renderLibrary(root: HTMLElement, app: App): () => void {
   });
   page.append(
     mine,
-    button('📥 Importer une partition (MusicXML)', 'btn wide-btn import-btn', () => input.click()),
+    iconButton('import', 'Importer une partition MusicXML', 'btn wide-btn import-btn', () => input.click()),
     input,
     msg,
     h('p', 'hint', 'Fichiers .musicxml, .xml ou .mxl (export de MuseScore, IMSLP, musescore.com…). Une partie piano sur deux portées donne la main droite et la main gauche ; les reprises sont jouées en entier. Le morceau reste sur cet appareil.')
@@ -188,7 +191,7 @@ export function renderPiece(root: HTMLElement, app: App, id: string): () => void
 
   const isCurrent = currentPiece(app.progress) === piece;
   if (stage < PIECE_STAGES.length) {
-    if (isCurrent) page.append(h('p', 'note', '★ C’est ton morceau en cours : la séance du jour te fait avancer dessus.'));
+    if (isCurrent) page.append(h('p', 'note current-note', 'C’est ton morceau en cours : la séance du jour te fait avancer dessus.'));
     else {
       page.append(
         button('Choisir comme morceau en cours', 'btn primary', () => {
@@ -207,7 +210,7 @@ export function renderPiece(root: HTMLElement, app: App, id: string): () => void
     });
     page.append(h('p', 'note', `Importé le ${piece.imported.added.split('-').reverse().join('/')} depuis ${piece.imported.file}. Tempo lu dans le fichier (${piece.bpm} bpm) : baisse-le au besoin au début de chaque étape.`), del);
   }
-  page.append(h('p', 'setup', `🖐 ${piece.setup}`));
+  page.append(h('p', 'setup', piece.setup));
   const tips = h('ul', 'tips');
   for (const t of piece.tips) tips.append(h('li', undefined, t));
   page.append(tips);
@@ -227,11 +230,11 @@ export function renderPiece(root: HTMLElement, app: App, id: string): () => void
     const [a, b] = r.weak.bars.map((i) => sc.measures[i]?.label ?? sc.measures[i]?.number ?? i + 1);
     page.append(
       h('p', 'note', `Au dernier essai (${PIECE_STAGES[r.weak.stage].label.toLowerCase()}), ça accrochait mesures ${a} à ${b}.`),
-      button(`🔁 Boucler mesures ${a}–${b}`, 'btn', () => app.go(`#/morceau/${piece.id}/boucle`))
+      iconButton('loop', `Boucler les mesures ${a}–${b}`, 'btn', () => app.go(`#/morceau/${piece.id}/boucle`))
     );
   }
   if (stage >= PIECE_STAGES.length) {
-    page.append(h('p', 'note', `✓ Appris. ${r?.due ? `Prochaine révision le ${r.due.split('-').reverse().join('/')}` : ''} (${r?.reviews ?? 0} révision${(r?.reviews ?? 0) > 1 ? 's' : ''} réussie${(r?.reviews ?? 0) > 1 ? 's' : ''}).`));
+    page.append(h('p', 'note', `Appris. ${r?.due ? `Prochaine révision le ${r.due.split('-').reverse().join('/')}` : ''} (${r?.reviews ?? 0} révision${(r?.reviews ?? 0) > 1 ? 's' : ''} réussie${(r?.reviews ?? 0) > 1 ? 's' : ''}).`));
   }
   page.append(h('p', 'hint', 'Une étape validée débloque la suivante. Ne fais pas tout le même jour : reprendre le lendemain fixe le morceau.'));
 

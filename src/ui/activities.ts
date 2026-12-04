@@ -158,8 +158,8 @@ export function playLesson(root: HTMLElement, app: App, lesson: Lesson, hooks: H
       if (!ok) notes.push(RELAX);
       show(
         resultCard({
-          title: ok ? 'Séance validée ✓' : 'Séance terminée',
-          celebrate: rec.newlyMastered ? `🎉 Leçon ${lesson.number} maîtrisée !` : undefined,
+          title: ok ? 'Séance validée.' : 'Séance terminée.',
+          celebrate: rec.newlyMastered ? `Leçon ${lesson.number} maîtrisée.` : undefined,
           stats: statsFor(o, lesson.bpm, lesson.touch),
           notes,
           list: { heading: 'Tes confusions', items: confusionItems(o) },
@@ -281,7 +281,7 @@ export function playPieceStage(root: HTMLElement, app: App, piece: Piece, stageI
         const [a, b] = range.map((i) => score.measures[i].label ?? score.measures[i].number);
         notes.push(`Ça accroche surtout mesures ${a} à ${b} : travaille-les en boucle, puis reviens au morceau entier.`);
         extra.unshift({
-          label: `🔁 Boucler mesures ${a}–${b}`,
+          label: `Boucler les mesures ${a}–${b}`,
           primary: !hooks.next,
           onClick: () => {
             cleanup();
@@ -291,8 +291,8 @@ export function playPieceStage(root: HTMLElement, app: App, piece: Piece, stageI
       }
       show(
         resultCard({
-          title: ok ? 'Étape validée ✓' : 'Pas encore',
-          celebrate: rec.learnt ? `🎉 ${piece.title} est appris ! Révision demain, puis de plus en plus espacée.` : undefined,
+          title: ok ? 'Étape validée.' : 'Pas encore.',
+          celebrate: rec.learnt ? `${piece.title} est appris. Révision demain, puis de plus en plus espacée.` : undefined,
           stats: statsFor(o, target),
           notes,
           list: { heading: 'Tes confusions', items: confusionItems(o) },
@@ -357,8 +357,8 @@ export function playDrill(root: HTMLElement, app: App, drill: Drill, hooks: Hook
       notes.push(...touchNotes(o));
       show(
         resultCard({
-          title: clean ? 'Passage propre ✓' : 'Encore un peu',
-          celebrate: r.reachedNow ? `🎉 Tempo final atteint : ${drill.goalBpm} bpm !` : undefined,
+          title: clean ? 'Passage propre.' : 'Encore un peu.',
+          celebrate: r.reachedNow ? `Tempo final atteint : ${drill.goalBpm} bpm.` : undefined,
           stats,
           notes,
           list: { heading: 'Tes confusions', items: confusionItems(o) },
@@ -446,7 +446,7 @@ export function playLoop(
       ];
       show(
         resultCard({
-          title: done ? 'Boucle réussie ✓' : clean ? 'Passage propre ✓' : 'Encore une fois',
+          title: done ? 'Boucle réussie.' : clean ? 'Passage propre.' : 'Encore une fois.',
           stats: statsFor(o, stage.mode === 'rhythm' ? target : undefined),
           notes,
           list: { heading: 'Tes confusions', items: confusionItems(o) },

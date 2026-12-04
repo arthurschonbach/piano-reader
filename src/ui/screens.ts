@@ -71,8 +71,8 @@ export function renderSession(root: HTMLElement, app: App): () => void {
     const ov = h('div', 'overlay');
     ov.append(
       resultCard({
-        title: 'Séance terminée 👏',
-        celebrate: s > 1 ? `🔥 ${s} jours d’affilée` : 'Premier jour de ta série !',
+        title: 'Séance terminée.',
+        celebrate: s > 1 ? `${s} jours de suite.` : 'Premier jour de ta série.',
         stats: [],
         notes: [
           'Demain, la séance reprendra ce qui doit être revu : c’est la répétition espacée qui fait tenir les acquis.',
@@ -213,6 +213,7 @@ export function renderProgress(root: HTMLElement, app: App): () => void {
   const view = h('div', 'subpage');
   view.append(topBar(app, 'Mes progrès', () => app.go('#/')));
   const page = h('div', 'page');
+  page.append(h('h1', 'title', 'Mes progrès'), h('p', 'sub', 'Ce que ton jeu a laissé comme traces : les jours, les notes, les leçons et les morceaux.'));
 
   const s = streak(p);
   const totals = h('div', 'stats');
@@ -269,7 +270,7 @@ export function renderProgress(root: HTMLElement, app: App): () => void {
   for (const l of LESSONS) {
     const r = p.lessons[l.id];
     const li = h('li');
-    const label = r?.mastered ? '✓ maîtrisée' : r?.acquired ? '✓ acquise (test)' : r?.sessions.length ? `${validatedDays(r)} / 2 jours` : '—';
+    const label = r?.mastered ? 'maîtrisée' : r?.acquired ? 'acquise (test)' : r?.sessions.length ? `${validatedDays(r)} / 2 jours` : '—';
     li.append(h('span', 'pl-t', `${l.number}. ${l.title}`), sparkline(r?.sessions.map((x) => x.accuracy) ?? []), h('span', 'pl-s', label));
     ll.append(li);
   }
@@ -296,7 +297,7 @@ export function renderProgress(root: HTMLElement, app: App): () => void {
     const li = h('li');
     li.append(
       h('span', 'pl-t', pc.title),
-      h('span', 'pl-s', st >= PIECE_STAGES.length ? `✓ appris · ${r?.reviews ?? 0} révision(s)` : st ? `étape ${st + 1}/${PIECE_STAGES.length}` : '—')
+      h('span', 'pl-s', st >= PIECE_STAGES.length ? `appris · ${r?.reviews ?? 0} révision(s)` : st ? `étape ${st + 1}/${PIECE_STAGES.length}` : '—')
     );
     pl.append(li);
   }
@@ -313,6 +314,7 @@ export function renderSettings(root: HTMLElement, app: App): () => void {
   const view = h('div', 'subpage');
   view.append(topBar(app, 'Réglages', () => app.go('#/')));
   const page = h('div', 'page');
+  page.append(h('h1', 'title', 'Réglages'));
   let stopCal: (() => void) | null = null;
 
   // Theme.
@@ -395,7 +397,7 @@ export function renderSettings(root: HTMLElement, app: App): () => void {
       }
       if (!confirm('Remplacer la progression de cet appareil par celle du code ?')) return;
       app.setProgress(p);
-      msg.textContent = 'Progression importée ✓';
+      msg.textContent = 'Progression importée.';
     })
   );
   page.append(area, tr, msg);
@@ -452,7 +454,7 @@ function calibrate(app: App, box: HTMLElement, done: (ms: number | null) => void
     }
     const s = [...gaps].sort((a, b) => a - b);
     const med = s[s.length >> 1];
-    box.textContent = `Latence mesurée : ${Math.round(med)} ms ✓`;
+    box.textContent = `Latence mesurée : ${Math.round(med)} ms.`;
     done(med);
   }, t0 + 8 * spb + 600 - performance.now());
   return () => {

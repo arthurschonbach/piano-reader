@@ -48,7 +48,7 @@ export function applyTheme(choice: ThemeChoice): boolean {
   const dark = isDark(choice);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   setPalette(dark ? DARK : LIGHT);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1a1916' : '#fbfaf7');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141311' : '#f3efe6');
   return dark;
 }
 
