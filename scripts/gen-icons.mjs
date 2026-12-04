@@ -45,73 +45,116 @@ function png(width, height, rgba) {
   ]);
 }
 
+/*
+ * The Phosphor icon: the home screen's torus (the ring of twelve notes),
+ * rendered as a halftone of dots on a warm black panel. Each dot's size is
+ * the light on the surface there, as in the ASCII rendering; the stretch of
+ * ring where a note was just played is lit in the signal amber.
+ * Drawn with 4x4 supersampling for clean edges at every size.
+ */
+const BG = [13, 12, 10];
+const INK = [241, 233, 214];
+const SIGNAL = [255, 179, 64];
+
+/** Light (0..1, or -1 where the torus isn't) and lit-note glow per cell, donut.c style. */
+function torusCells(n) {
+  const lum = new Float32Array(n * n).fill(-1);
+  const hot = new Float32Array(n * n);
+  const z = new Float32Array(n * n);
+  const A = 1.15, B = 0.42;
+  const cA = Math.cos(A), sA = Math.sin(A), cB = Math.cos(B), sB = Math.sin(B);
+  const R1 = 0.82, R2 = 2.15, K2 = 5.6, K1 = (n * K2 * 0.33) / (R1 + R2);
+  const litAt = Math.PI * 0.32; // a note on the front-right of the ring
+  for (let j = 0; j < 400; j++) {
+    const t = (j / 400) * Math.PI * 2, cT = Math.cos(t), sT = Math.sin(t);
+    for (let i = 0; i < 800; i++) {
+      const ph = (i / 800) * Math.PI * 2, cP = Math.cos(ph), sP = Math.sin(ph);
+      let d = Math.abs(ph - litAt) % (Math.PI * 2);
+      if (d > Math.PI) d = Math.PI * 2 - d;
+      const sw = Math.exp(-(d * d) / (2 * 0.32 * 0.32));
+      const r1 = R1 * (1 + 0.28 * sw);
+      const cx = R2 + r1 * cT, cy = r1 * sT;
+      const x = cx * (cB * cP + sA * sB * sP) - cy * cA * sB;
+      const y = cx * (sB * cP - sA * cB * sP) + cy * cA * cB;
+      const ooz = 1 / (K2 + cA * cx * sP + cy * sA);
+      const xp = Math.floor(n / 2 + K1 * ooz * x), yp = Math.floor(n / 2 - K1 * ooz * y);
+      if (xp < 0 || yp < 0 || xp >= n || yp >= n) continue;
+      const k = yp * n + xp;
+      if (ooz <= z[k]) continue;
+      z[k] = ooz;
+      const L = cP * cT * sB - cA * cT * sP - sA * sT + cB * (cA * sT - cT * sA * sP);
+      lum[k] = Math.max(0.04, Math.max(L / 1.42, sw * 0.8));
+      hot[k] = sw;
+    }
+  }
+  return { lum, hot };
+}
+
 function drawIcon(size, opts = {}) {
   const S = size;
+  const full = opts.maskable === true || opts.square === true;
+  const corner = full ? 0 : S * 0.22;
+  // Cells across the art: fewer on the favicon so each dot stays a dot.
+  const n = S <= 48 ? 11 : 19;
+  // Maskable icons get cropped to a circle: keep the art in the safe zone.
+  const art = S * (opts.maskable ? 0.66 : 0.84);
+  const cell = art / n;
+  // The tilted ring sits a little high in its box: nudge it to the optical centre.
+  const ox = (S - art) / 2, oy = (S - art) / 2 + cell * 0.9;
+  const { lum, hot } = torusCells(n);
+
+  const inPanel = (x, y) => {
+    if (corner <= 0) return true;
+    const cx = Math.min(Math.max(x, corner), S - corner);
+    const cy = Math.min(Math.max(y, corner), S - corner);
+    return (x - cx) ** 2 + (y - cy) ** 2 <= corner * corner;
+  };
+  const sample = (x, y) => {
+    if (!inPanel(x, y)) return null;
+    const c = [...BG];
+    const over = (col, a) => {
+      for (let k = 0; k < 3; k++) c[k] = c[k] + (col[k] - c[k]) * a;
+    };
+    const ci = Math.floor((x - ox) / cell), cj = Math.floor((y - oy) / cell);
+    if (ci < 0 || cj < 0 || ci >= n || cj >= n) return c;
+    const k = cj * n + ci;
+    const dx = x - (ox + (ci + 0.5) * cell), dy = y - (oy + (cj + 0.5) * cell);
+    const d2 = dx * dx + dy * dy;
+    if (lum[k] < 0) {
+      // The panel's perforations, faint, where the ring isn't.
+      if (S >= 120 && d2 <= (cell * 0.07) ** 2) over(INK, 0.1);
+      return c;
+    }
+    const r = cell * 0.5 * (0.16 + 0.8 * lum[k]);
+    if (d2 <= r * r) {
+      const h = Math.min(1, Math.max(0, (hot[k] - 0.25) / 0.45));
+      over(INK.map((v, i) => v + (SIGNAL[i] - v) * h), 0.92);
+    }
+    return c;
+  };
+
   const buf = Buffer.alloc(S * S * 4);
-  const full = opts.maskable === true;
-  const r = full ? 0 : S * 0.22;
-  const bg = [15, 23, 42, 255];
+  const N = 4;
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
-      let inside = true;
-      if (r > 0) {
-        const cx = Math.min(Math.max(x, r), S - r);
-        const cy = Math.min(Math.max(y, r), S - r);
-        const dx = x - cx;
-        const dy = y - cy;
-        inside = dx * dx + dy * dy <= r * r || (x >= r && x <= S - r) || (y >= r && y <= S - r);
+      let r = 0, g = 0, b = 0, a = 0;
+      for (let sy = 0; sy < N; sy++) {
+        for (let sx = 0; sx < N; sx++) {
+          const c = sample(x + (sx + 0.5) / N, y + (sy + 0.5) / N);
+          if (!c) continue;
+          r += c[0];
+          g += c[1];
+          b += c[2];
+          a++;
+        }
       }
       const i = (y * S + x) * 4;
-      if (inside) {
-        buf[i] = bg[0];
-        buf[i + 1] = bg[1];
-        buf[i + 2] = bg[2];
-        buf[i + 3] = 255;
+      if (a) {
+        buf[i] = Math.round(r / a);
+        buf[i + 1] = Math.round(g / a);
+        buf[i + 2] = Math.round(b / a);
       }
-    }
-  }
-  const pad = full ? 0.3 : 0.18;
-  const kx0 = Math.round(S * pad);
-  const kx1 = Math.round(S * (1 - pad));
-  const ky0 = Math.round(S * (full ? 0.32 : 0.24));
-  const ky1 = Math.round(S * (full ? 0.68 : 0.76));
-  const keys = 4;
-  const kw = (kx1 - kx0) / keys;
-  const white = [241, 245, 249, 255];
-  const black = [30, 41, 59, 255];
-  const blue = [37, 99, 235, 255];
-  const fill = (x, y, c) => {
-    const i = (y * S + x) * 4;
-    buf[i] = c[0];
-    buf[i + 1] = c[1];
-    buf[i + 2] = c[2];
-    buf[i + 3] = 255;
-  };
-  for (let y = ky0; y < ky1; y++) {
-    for (let x = kx0; x < kx1; x++) {
-      fill(x, y, white);
-    }
-  }
-  for (let k = 1; k < keys; k++) {
-    for (let y = ky0; y < ky1; y++) {
-      fill(kx0 + k * kw - 1, y, bg);
-      fill(kx0 + k * kw, y, bg);
-    }
-  }
-  const blackH = Math.round((ky1 - ky0) * 0.58);
-  const bkeys = [1, 3];
-  for (const bk of bkeys) {
-    for (let y = ky0; y < ky0 + blackH; y++) {
-      for (let x = Math.round(kx0 + bk * kw - kw * 0.18); x < kx0 + bk * kw + kw * 0.18; x++) {
-        fill(x, y, black);
-      }
-    }
-  }
-  const px = Math.round(kx0 + (kx1 - kx0) * 0.78);
-  const pw = Math.max(3, Math.round(S * 0.035));
-  for (let y = ky0 - Math.round(S * 0.03); y < ky1 + Math.round(S * 0.03); y++) {
-    for (let x = px; x < px + pw; x++) {
-      if (x < S && y < S && y >= 0) fill(x, y, [96, 165, 250, 255]);
+      buf[i + 3] = Math.round((a / (N * N)) * 255);
     }
   }
   return png(S, S, buf);
@@ -121,6 +164,6 @@ mkdirSync('public/icons', { recursive: true });
 writeFileSync('public/icons/icon-192.png', drawIcon(192));
 writeFileSync('public/icons/icon-512.png', drawIcon(512));
 writeFileSync('public/icons/maskable-512.png', drawIcon(512, { maskable: true }));
-writeFileSync('public/icons/apple-touch-icon.png', drawIcon(180));
+writeFileSync('public/icons/apple-touch-icon.png', drawIcon(180, { square: true }));
 writeFileSync('public/icons/favicon-32.png', drawIcon(32));
 console.log('icons written');
