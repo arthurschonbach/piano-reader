@@ -11,7 +11,7 @@ import { iconSvg } from './icons';
 import { AsciiTorus } from './ascii';
 import { dm, led, pad2, readout, reducedMotion, setDm } from './kit';
 import { activityKey, doneToday, kindLabel, minutesOf } from './session-log';
-import { nameOf } from './player';
+import { nameOct, nameOf } from './player';
 
 function pianoStatus(app: App, s: MidiStatus, el: HTMLElement): void {
   el.innerHTML = '';
@@ -350,6 +350,6 @@ export function renderPath(root: HTMLElement, app: App): () => void {
 /** The notes read least well, for the progress page. */
 export function weakNotesLine(app: App): string {
   return weakestNotes(app.progress)
-    .map((w) => `${nameOf(w.midi)} (${percent(w.stat.clean / w.stat.attempts)} right)`)
+    .map((w) => `${nameOct(w.midi)} (${percent(w.stat.clean / w.stat.attempts)} right)`)
     .join(' · ');
 }

@@ -61,3 +61,23 @@ export function arrowNav(list: HTMLElement, selector: string, keys: [string, str
     items[next].scrollIntoView({ block: 'nearest' });
   });
 }
+
+/**
+ * A sparkline in Unicode braille: each character holds two values as bars of
+ * up to four dots, filled from the bottom. Values are 0..1; text, so it takes
+ * the colour and size of the line it sits in.
+ */
+export function braille(values: number[], minCells = 0): string {
+  const left = [0x40, 0x04, 0x02, 0x01];
+  const right = [0x80, 0x20, 0x10, 0x08];
+  const dots = (v: number) => (v <= 0 ? 0 : Math.max(1, Math.min(4, Math.round(v * 4))));
+  let out = '';
+  for (let i = 0; i < values.length; i += 2) {
+    let code = 0x2800;
+    for (let k = 0; k < dots(values[i]); k++) code |= left[k];
+    if (i + 1 < values.length) for (let k = 0; k < dots(values[i + 1]); k++) code |= right[k];
+    out += String.fromCharCode(code);
+  }
+  while (out.length < minCells) out = '⠀' + out;
+  return out;
+}

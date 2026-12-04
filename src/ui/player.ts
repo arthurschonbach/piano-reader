@@ -15,6 +15,8 @@ import { dm, led, pad2, readout, reducedMotion, setDm, syncSwitch } from './kit'
 import { Scope } from './scope';
 
 export const nameOf = (midi: number): string => noteName(spellOfMidi(midi));
+/** With its octave: "F♯4". */
+export const nameOct = (midi: number): string => `${nameOf(midi)}${Math.floor(midi / 12) - 1}`;
 
 /** "1½ beats", "2 beats", "½ beat": a length the way it's counted. */
 export function beatsText(b: number): string {

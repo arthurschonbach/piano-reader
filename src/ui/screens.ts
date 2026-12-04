@@ -14,7 +14,8 @@ import { drillById } from '../curriculum/technique';
 import { renderEar } from './ear';
 import type { App } from './app';
 import { button, h, percent, resultCard, topBar } from './dom';
-import { mountPlayer, nameOf } from './player';
+import { mountPlayer, nameOct } from './player';
+import { braille, dm, pad2, readout } from './kit';
 import { AsciiTorus } from './ascii';
 import { activityKey, doneToday, markDone } from './session-log';
 
@@ -217,89 +218,101 @@ export function renderPieceLoop(root: HTMLElement, app: App, id: string): () => 
 
 // ---------------------------------------------------------------- progress
 
-function sparkline(values: number[]): SVGSVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 100 28');
-  svg.setAttribute('class', 'spark');
-  svg.setAttribute('aria-hidden', 'true');
-  const vs = values.slice(-12);
-  if (vs.length > 1) {
-    const pts = vs.map((v, i) => `${(i / (vs.length - 1)) * 100},${26 - v * 24}`).join(' ');
-    const pl = document.createElementNS(ns, 'polyline');
-    pl.setAttribute('points', pts);
-    svg.append(pl);
+const BLACK_KEYS = new Set([1, 3, 6, 8, 10]);
+
+/**
+ * The notes on a keyboard, C2 to C6: each key filled up to its share of
+ * right-first-time answers, coloured from green (easy lately) to red (hard
+ * lately), grey when never asked. The fill says it without the colour.
+ */
+function noteHeatmap(app: App): HTMLElement {
+  const p = app.progress;
+  const kb = h('div', 'notemap');
+  kb.setAttribute('role', 'img');
+  const whites: number[] = [];
+  for (let m = 36; m <= 84; m++) if (!BLACK_KEYS.has(m % 12)) whites.push(m);
+  const ww = 100 / whites.length;
+  let seen = 0;
+  for (let m = 36; m <= 84; m++) {
+    const black = BLACK_KEYS.has(m % 12);
+    const st = p.notes[m];
+    const k = h('span', `nm-key ${black ? 'black' : 'white'}`);
+    if (black) {
+      const i = whites.indexOf(m - 1);
+      k.style.left = `${(i + 1) * ww - ww * 0.3}%`;
+      k.style.width = `${ww * 0.6}%`;
+    } else {
+      const i = whites.indexOf(m);
+      k.style.left = `${i * ww}%`;
+      k.style.width = `${ww}%`;
+    }
+    if (st && st.attempts > 0) {
+      seen++;
+      const d = Math.max(0, Math.min(1, st.difficulty));
+      const right = st.clean / st.attempts;
+      const fill = h('span', 'nm-fill');
+      fill.style.height = `${Math.max(8, Math.round(right * 100))}%`;
+      fill.style.background = `color-mix(in srgb, var(--bad) ${Math.round(d * 100)}%, var(--good))`;
+      k.append(fill);
+      k.classList.add('seen');
+      k.title = `${nameOct(m)}: ${percent(right)} right (${st.attempts} times)`;
+    } else k.title = `${nameOct(m)}: not seen yet`;
+    if (m % 12 === 0) k.append(h('span', 'nm-label', `C${m / 12 - 1}`));
+    kb.append(k);
   }
-  return svg;
+  kb.setAttribute('aria-label', `${seen} notes played so far, from C2 to C6`);
+  return kb;
+}
+
+/** The last four weeks as rows of a step sequencer: one pad per day, lit when practised. */
+function weekGrid(app: App): HTMLElement {
+  const set = new Set(app.progress.days);
+  const grid = h('div', 'cal');
+  for (const d of ['M', 'T', 'W', 'T', 'F', 'S', 'S']) grid.append(h('span', 'cal-head', d));
+  const now = new Date();
+  const dow = (now.getDay() + 6) % 7; // Monday = 0
+  // Four rows, the last one this week, Monday to Sunday.
+  for (let i = 27 - (6 - dow); i >= -(6 - dow); i--) {
+    const d = new Date(now);
+    d.setDate(d.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const c = h('span', `day${i < 0 ? ' future' : set.has(key) ? ' on' : ''}${i === 0 ? ' is-today' : ''}`);
+    c.title = `${key.split('-').reverse().join('/')}${set.has(key) ? ' · practised' : ''}`;
+    grid.append(c);
+  }
+  return grid;
 }
 
 export function renderProgress(root: HTMLElement, app: App): () => void {
   const p = app.progress;
   const view = h('div', 'subpage');
   view.append(topBar(app, 'Progress', () => app.go('#/')));
-  const page = h('div', 'page');
+  const page = h('div', 'page wide progress');
   page.append(h('h1', 'title', 'Progress'), h('p', 'sub', 'The traces your playing has left: days, notes, lessons and pieces.'));
 
+  // --- The readouts ---
   const s = streak(p);
-  const totals = h('div', 'stats');
   const sessions = Object.values(p.lessons).reduce((a, r) => a + r.sessions.length, 0) + Object.values(p.pieces).reduce((a, r) => a + r.sessions.length, 0);
-  for (const [v, l] of [
-    [`${s}`, `day${s === 1 ? '' : 's'} in a row`],
-    [`${p.days.length}`, `day${p.days.length === 1 ? '' : 's'} of practice`],
-    [`${sessions}`, 'runs scored']
-  ]) {
-    const el = h('div', 'stat');
-    el.append(h('div', 'v', v), h('div', 'l', l));
-    totals.append(el);
-  }
-  page.append(totals);
+  const mastered = LESSONS.filter((l) => p.lessons[l.id]?.mastered || p.lessons[l.id]?.acquired).length;
+  const learnt = PIECES.filter((pc) => (p.pieces[pc.id]?.stage ?? 0) >= PIECE_STAGES.length).length;
+  const panel = h('div', 'prog-panel');
+  const big = readout('Streak', dm(pad2(s), 'l'));
+  big.append(h('span', 'lbl-ss', s === 1 ? 'day' : 'days'));
+  panel.append(
+    big,
+    readout('Days', dm(String(p.days.length).padStart(3, '0'), 'ink')),
+    readout('Runs', dm(String(sessions).padStart(3, '0'), 'ink')),
+    readout('Lessons', dm(`${pad2(mastered)}/${LESSONS.length}`, 'ink')),
+    readout('Pieces', dm(`${pad2(learnt)}/${pad2(PIECES.length)}`, 'ink'))
+  );
+  page.append(panel);
 
+  page.append(h('h2', 'sect', 'Last 4 weeks'), weekGrid(app));
+
+  page.append(h('h2', 'sect', 'Your notes'), noteHeatmap(app));
+  page.append(h('p', 'hint', 'Each key fills up to its share of right-first-time answers; green has been easy lately, red hard; grey not seen yet.'));
   const weak = weakNotesLine(app);
-  if (weak) page.append(h('h2', 'sect', 'Notes to work on'), h('p', 'weak', weak));
-
-  // Last 28 days.
-  page.append(h('h2', 'sect', 'Last 4 weeks'));
-  const cal = h('div', 'cal');
-  const set = new Set(p.days);
-  for (let i = 27; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const c = h('span', `day${set.has(key) ? ' on' : ''}${i === 0 ? ' today' : ''}`);
-    c.title = key.split('-').reverse().join('/');
-    cal.append(c);
-  }
-  page.append(cal);
-
-  // Note map on a keyboard.
-  page.append(h('h2', 'sect', 'Your notes'), h('p', 'hint', 'Green: read without hesitating. Orange, red: needs work. Grey: not seen yet.'));
-  const kb = h('div', 'notemap');
-  for (let m = 36; m <= 84; m++) {
-    if ([1, 3, 6, 8, 10].includes(m % 12)) continue;
-    const st = p.notes[m];
-    const k = h('span', 'nm-key');
-    if (st && st.attempts > 0) {
-      const d = Math.max(0, Math.min(1, st.difficulty));
-      k.style.setProperty('--hue', String(Math.round(130 - 130 * d)));
-      k.classList.add('seen');
-      k.title = `${nameOf(m)}: ${percent(st.clean / st.attempts)} right (${st.attempts} times)`;
-    } else k.title = nameOf(m);
-    if (m % 12 === 0) k.append(h('span', 'nm-label', m === 60 ? 'C4' : `C${m / 12 - 1}`));
-    kb.append(k);
-  }
-  page.append(kb);
-
-  // Lessons.
-  page.append(h('h2', 'sect', 'Lessons'));
-  const ll = h('ul', 'prog-list');
-  for (const l of LESSONS) {
-    const r = p.lessons[l.id];
-    const li = h('li');
-    const label = r?.mastered ? 'mastered' : r?.acquired ? 'passed (test)' : r?.sessions.length ? `${validatedDays(r)} / 2 days` : '—';
-    li.append(h('span', 'pl-t', `${l.number}. ${l.title}`), sparkline(r?.sessions.map((x) => x.accuracy) ?? []), h('span', 'pl-s', label));
-    ll.append(li);
-  }
-  page.append(ll);
+  if (weak) page.append(h('p', 'weak', `To work on: ${weak}`));
 
   // Confusions.
   const conf = Object.entries(p.confusions).sort((a, b) => b[1] - a[1]).slice(0, 6);
@@ -308,22 +321,39 @@ export function renderProgress(root: HTMLElement, app: App): () => void {
     const ul = h('ul', 'conf');
     for (const [k, n] of conf) {
       const [e, pl] = k.split('>').map(Number);
-      ul.append(h('li', undefined, `${nameOf(pl)} played instead of ${nameOf(e)}${Number(pl) % 12 === Number(e) % 12 ? ' (octave)' : ''} · ${n}×`));
+      const li = h('li');
+      li.append(h('span', 'conf-pair', `${nameOct(pl)} ← ${nameOct(e)}`), h('span', undefined, `${nameOct(pl)} played instead of ${nameOct(e)}${pl % 12 === e % 12 ? ' (octave)' : ''}`), h('span', 'conf-n', `${n}×`));
+      ul.append(li);
     }
     page.append(ul);
   }
 
-  // Pieces.
+  // Lessons: each with its last runs as a braille sparkline.
+  page.append(h('h2', 'sect', 'Lessons'));
+  const ll = h('ul', 'prog-list');
+  for (const l of LESSONS) {
+    const r = p.lessons[l.id];
+    const li = h('li', r?.mastered || r?.acquired ? 'done' : '');
+    const label = r?.mastered ? 'mastered' : r?.acquired ? 'passed (test)' : r?.sessions.length ? `${validatedDays(r)} / 2 days` : '—';
+    const runs = r?.sessions.slice(-16).map((x) => x.accuracy) ?? [];
+    const spark = h('span', 'pl-spark', runs.length ? braille(runs, 8) : '');
+    spark.setAttribute('aria-label', runs.length ? `Last runs: ${runs.map((x) => percent(x)).join(', ')}` : 'No runs yet');
+    li.append(dm(pad2(l.number), 'ink pl-n'), h('span', 'pl-t', l.title), spark, h('span', `pl-s${label === '—' ? ' none' : ''}`, label));
+    ll.append(li);
+  }
+  page.append(ll);
+
+  // Pieces: five little pads, one per stage.
   page.append(h('h2', 'sect', 'Pieces'));
-  const pl = h('ul', 'prog-list');
+  const pl = h('ul', 'prog-list pieces-prog');
   for (const pc of PIECES) {
     const r = p.pieces[pc.id];
     const st = r?.stage ?? 0;
-    const li = h('li');
-    li.append(
-      h('span', 'pl-t', pc.title),
-      h('span', 'pl-s', st >= PIECE_STAGES.length ? `learnt · ${r?.reviews ?? 0} review${(r?.reviews ?? 0) === 1 ? '' : 's'}` : st ? `stage ${st + 1}/${PIECE_STAGES.length}` : '—')
-    );
+    const li = h('li', st >= PIECE_STAGES.length ? 'done' : '');
+    const pads = h('span', 'pl-pads');
+    pads.setAttribute('aria-label', `${Math.min(st, PIECE_STAGES.length)} of ${PIECE_STAGES.length} stages passed`);
+    for (let i = 0; i < PIECE_STAGES.length; i++) pads.append(h('i', i < st ? 'on' : undefined));
+    li.append(dm(pad2(PIECES.indexOf(pc) + 1), 'ink pl-n'), h('span', 'pl-t', pc.title), pads, h('span', 'pl-s', st >= PIECE_STAGES.length ? `learnt · ${r?.reviews ?? 0} review${(r?.reviews ?? 0) === 1 ? '' : 's'}` : st ? `stage ${st + 1}/${PIECE_STAGES.length}` : '—'));
     pl.append(li);
   }
   page.append(pl);
