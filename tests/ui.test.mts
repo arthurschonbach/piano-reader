@@ -144,6 +144,11 @@ const startExercise = async (page: Page) => {
   await page.waitForSelector('.tiles');
   ok(!(await page.isVisible('.hero')), 'welcome card gone');
   ok((await page.textContent('.tile.path .tile-line'))!.includes('Playing in time'), 'home: the path tile shows the rhythm lesson');
+  ok((await page.locator('.tracker .trk-row.plan-step').count()) >= 4 && (await page.locator('.tracker .trk-row.next').count()) === 1, 'home: today as tracker rows, one marked next');
+  ok((await page.locator('.ascii-stage canvas.ascii').count()) === 1, 'home: the live ASCII ring is there');
+  await page.evaluate(`window.__midi(0x90, 64, 100)`);
+  await page.evaluate(`window.__midi(0x80, 64, 0)`);
+  ok((await page.textContent('.ascii-caption'))!.includes('E4'), 'home: a note played shows on the ring readout');
   const homeH = (await page.evaluate(`document.documentElement.scrollHeight`)) as number;
   ok(homeH < 1800 && (await page.locator('.home .lessons').count()) === 0, `home: no long list, the path has its own page (${homeH}px)`);
   await page.click('.tile.path');

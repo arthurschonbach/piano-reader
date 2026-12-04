@@ -15,6 +15,8 @@ import { renderEar } from './ear';
 import type { App } from './app';
 import { button, h, percent, resultCard, topBar } from './dom';
 import { mountPlayer, nameOf } from './player';
+import { AsciiTorus } from './ascii';
+import { activityKey, doneToday, markDone } from './session-log';
 
 // ---------------------------------------------------------------- session
 
@@ -28,7 +30,16 @@ export function renderSession(root: HTMLElement, app: App): () => void {
     if (i >= plan.length) return finish();
     const a = plan[i];
     const nextLabel = i + 1 < plan.length ? `Next: ${plan[i + 1].label}` : 'Finish the session';
-    const hooks: Hooks = { onExit: home, next: { label: nextLabel, go: () => runAt(i + 1) } };
+    const hooks: Hooks = {
+      onExit: home,
+      next: {
+        label: nextLabel,
+        go: () => {
+          markDone(a);
+          runAt(i + 1);
+        }
+      }
+    };
     cleanup = start(a, hooks);
     const count = root.querySelector('.count');
     root.querySelector('.tb-title')?.append(h('span', 'tb-step', ` · ${i + 1}/${plan.length}`));
@@ -83,10 +94,24 @@ export function renderSession(root: HTMLElement, app: App): () => void {
     );
     wrap.append(ov);
     root.append(wrap);
-    cleanup = () => wrap.remove();
+    // The ring of twelve notes lights all the way round: a session well spent.
+    const card = ov.querySelector('.card-body');
+    const stageEl = h('div', 'ascii-stage celebrate');
+    card?.prepend(stageEl);
+    const torus = new AsciiTorus(stageEl, { cell: 11 });
+    torus.celebrate();
+    const offTheme = app.onTheme(() => torus.refresh());
+    cleanup = () => {
+      offTheme();
+      torus.destroy();
+      wrap.remove();
+    };
   };
 
-  runAt(0);
+  // Pick up where today's session stopped; once all done, a new one from the top.
+  const done = doneToday();
+  const first = plan.findIndex((a) => !done.has(activityKey(a)));
+  runAt(first < 0 ? 0 : first);
   return () => cleanup();
 }
 

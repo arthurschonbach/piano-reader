@@ -1,4 +1,4 @@
-import { currentLesson, currentPiece, dailyPlan, lessonDone } from '../curriculum/coach';
+import { currentLesson, currentPiece, dailyPlan, lessonDone, type Activity } from '../curriculum/coach';
 import { LESSONS, MASTERY } from '../curriculum/lessons';
 import { PIECE_STAGES, PIECES } from '../curriculum/pieces';
 import { DRILLS } from '../curriculum/technique';
@@ -8,6 +8,9 @@ import { practisedToday, streak, validatedDays, weakestNotes } from '../progress
 import type { App } from './app';
 import { button, h, iconButton, navDock, percent, themeButton, topBar } from './dom';
 import { iconSvg } from './icons';
+import { AsciiTorus } from './ascii';
+import { dm, led, pad2, readout, reducedMotion, setDm } from './kit';
+import { activityKey, doneToday, kindLabel, minutesOf } from './session-log';
 import { nameOf } from './player';
 
 function pianoStatus(app: App, s: MidiStatus, el: HTMLElement): void {
@@ -39,56 +42,156 @@ function pianoStatus(app: App, s: MidiStatus, el: HTMLElement): void {
 }
 
 const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const BOOT_KEY = 'piano-reader:booted';
 
-/** "Thursday 4 December". */
+/** "Fri 4 Dec". */
 function today(): string {
-  const d = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  return d.charAt(0).toUpperCase() + d.slice(1);
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date());
 }
 
-/** A column of the home page: what it is, where you are, how far along. */
-function tile(kicker: string, title: string, line: string, progress: number, go: () => void, cls = ''): HTMLElement {
+/** A key of the front panel: what it is, a figure, where you are, how far along. */
+function tile(kicker: string, figure: string, line: string, progress: number, go: () => void, cls = ''): HTMLElement {
   const t = button('', `tile ${cls}`, go);
   const k = h('span', 'tile-kicker');
   k.append(h('span', undefined, kicker));
-  k.insertAdjacentHTML('beforeend', iconSvg('arrow', 18));
+  k.insertAdjacentHTML('beforeend', iconSvg('arrow', 16));
   const bar = h('span', 'tile-bar');
   const fill = h('span');
   fill.style.width = `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%`;
   bar.append(fill);
-  t.append(k, h('span', 'tile-title', title), h('span', 'tile-line', line), bar);
+  const title = h('span', 'tile-title');
+  title.append(dm(figure));
+  t.append(k, title, h('span', 'tile-line', line), bar);
   return t;
+}
+
+/** Today's session as tracker rows: number, type, what, minutes, state. */
+function tracker(plan: Activity[], done: Set<string>): HTMLElement {
+  const ol = h('ol', 'tracker plan-steps');
+  ol.setAttribute('aria-label', 'Today’s session');
+  const head = h('li', 'trk-row trk-head');
+  head.setAttribute('aria-hidden', 'true');
+  for (const c of ['#', 'Type', 'Part', 'Min', 'State']) head.append(h('span', undefined, c));
+  ol.append(head);
+  const next = plan.findIndex((a) => !done.has(activityKey(a)));
+  plan.forEach((a, i) => {
+    const cut = a.label.indexOf(' · ');
+    const raw = cut > 0 && a.kind !== 'piece' ? a.label.slice(cut + 3) : a.label;
+    const what = raw.charAt(0).toUpperCase() + raw.slice(1);
+    const state = done.has(activityKey(a)) ? 'done' : i === next ? 'next' : 'todo';
+    const li = h('li', `trk-row plan-step ${state}`);
+    li.dataset.state = state;
+    const st = h('span', 'trk-state');
+    // Never colour alone: a filled square, an arrow, a dot, and words for screen readers.
+    st.append(h('span', 'trk-glyph', state === 'done' ? '■' : state === 'next' ? '▸' : '·'), h('span', 'trk-word', state === 'done' ? 'done' : state === 'next' ? 'next' : 'to do'));
+    li.append(h('span', 'trk-n step-num', String(i + 1).padStart(2, '0')), h('span', 'trk-kind', kindLabel(a)), h('span', 'trk-what step-label', what), h('span', 'trk-min', `${String(minutesOf(a)).padStart(2, '0')}′`), st);
+    ol.append(li);
+  });
+  return ol;
+}
+
+/**
+ * First visit only, under two seconds, skipped by any tap, key or note: the
+ * instrument powers on and lands on the level test.
+ */
+function bootSequence(app: App, onDone: () => void): () => void {
+  const box = h('div', 'boot');
+  box.setAttribute('role', 'status');
+  const pre = h('pre', 'boot-text');
+  box.append(pre, h('p', 'boot-skip', 'tap or press any key to skip'));
+  document.body.append(box);
+  const s = app.midi.status;
+  const midi = s.state === 'ready' && s.devices.length ? s.devices[0] : s.state === 'unsupported' ? 'none · on-screen keys' : 'not connected';
+  const lines = [
+    'PIANO READER  ·  PHOSPHOR',
+    '─────────────────────────',
+    `MIDI IN ...... ${midi}`,
+    'KEYS ......... 88',
+    'SCORE ........ engraved',
+    'EAR .......... open',
+    'LEVEL TEST ... ready',
+    '',
+    '▸ READY_'
+  ];
+  let i = 0;
+  let ended = false;
+  const timers: number[] = [];
+  const end = () => {
+    if (ended) return;
+    ended = true;
+    for (const t of timers) window.clearTimeout(t);
+    try {
+      localStorage.setItem(BOOT_KEY, '1');
+    } catch {
+      // shown again next time: harmless
+    }
+    off();
+    box.remove();
+    onDone();
+  };
+  const step = () => {
+    pre.textContent = lines.slice(0, ++i).join('\n');
+    if (i < lines.length) timers.push(window.setTimeout(step, 170));
+    else timers.push(window.setTimeout(end, 380));
+  };
+  timers.push(window.setTimeout(step, 80));
+  const skip = (e: Event) => {
+    e.preventDefault();
+    end();
+  };
+  box.addEventListener('pointerdown', skip);
+  window.addEventListener('keydown', skip);
+  const offBus = app.bus.on((e) => e.on && end());
+  const off = () => {
+    window.removeEventListener('keydown', skip);
+    offBus();
+  };
+  return () => {
+    if (!ended) {
+      ended = true;
+      for (const t of timers) window.clearTimeout(t);
+      off();
+      box.remove();
+    }
+  };
 }
 
 export function renderHome(root: HTMLElement, app: App): () => void {
   const p = app.progress;
   const page = h('div', 'page home');
-  const done = practisedToday(p);
+  const practised = practisedToday(p);
   const plan = dailyPlan(p);
+  const done = doneToday();
+  const allDone = plan.every((a) => done.has(activityKey(a)));
 
-  // Nothing to tap up here: in full screen the iPad's top strip swallows taps.
-  const head = h('header', 'home-head');
-  head.append(h('span', 'kicker', today()));
+  // --- Status strip: nothing to tap up here (the iPad's top band swallows taps) ---
+  const top = h('header', 'home-top');
   const s = streak(p);
-  if (s) head.append(h('span', 'streak', s > 1 ? `${s} days in a row` : 'Day one'));
+  const midiLed = led();
+  const midiName = h('span', 'midi-name');
+  const midiBox = h('span', 'midi-led');
+  midiBox.append(midiLed, midiName);
+  top.append(h('span', 'wordmark', 'Piano Reader'), h('span', 'kicker', today()), readout('Streak', dm(pad2(s)), 'streak'), midiBox);
   const gear = iconButton('gear', 'Settings', 'btn', () => app.go('#/settings'), true);
-  page.append(navDock(themeButton(app), gear), head);
+  page.append(navDock(themeButton(app), gear), top);
 
-  const hour = new Date().getHours();
-  const greet = h('h1', 'greet');
-  greet.append(hour >= 18 || hour < 4 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon', h('em', undefined, '.'));
-  const n = plan.length;
-  page.append(
-    greet,
-    h('p', 'greet-sub', done ? 'Today’s session is done. The rest of the time is yours, and your pieces’.' : `Today’s session has ${WORDS[n] ?? n} parts, about twenty minutes.`)
-  );
+  // --- The live object: a ring of twelve notes that answers the keys ---
+  const panel = h('section', 'ascii-panel');
+  const stageEl = h('div', 'ascii-stage');
+  const noteFig = dm('--');
+  const velFig = dm('---');
+  const caption = h('div', 'ascii-caption');
+  caption.append(h('span', 'lbl-ss', 'Twelve-note ring · play to light it'), readout('In', noteFig), readout('Vel', velFig));
+  panel.append(stageEl, caption);
+  page.append(panel);
+  const torus = new AsciiTorus(stageEl);
 
   // --- First visit: find the right level ---
   if (!p.onboarded) {
     const card = h('section', 'card hero');
     card.append(
       h('h2', undefined, 'Find your level'),
-      h('p', undefined, 'To start in the right place, take the level test: a few notes to read and play, harder and harder. About five minutes.'),
+      h('p', undefined, 'A few notes to read and play, harder and harder, so the path starts in the right place. About five minutes.'),
       button('Take the level test', 'btn primary big', () => app.go('#/test')),
       button('Start from the beginning', 'btn', () => {
         app.setProgress({ ...app.progress, onboarded: true });
@@ -98,42 +201,52 @@ export function renderHome(root: HTMLElement, app: App): () => void {
     page.append(card);
   }
 
-  // --- Today's session: the one thing to do ---
-  const section = h('section', `today${done ? ' done' : ''}`);
-  const steps = h('ol', 'plan-steps');
-  plan.forEach((a, i) => {
-    const cut = a.label.indexOf(' · ');
-    const label = cut > 0 ? a.label.slice(0, cut) : a.label;
-    const detail = cut > 0 ? a.label.slice(cut + 3) : '';
-    const li = h('li', 'plan-step');
-    li.append(h('span', 'step-num', String(i + 1).padStart(2, '0')), h('span', 'step-label', label), h('span', 'step-detail', detail));
-    steps.append(li);
-  });
+  // --- Today's session: tracker rows, one action ---
+  const section = h('section', `today${allDone ? ' done' : ''}`);
+  const n = plan.length;
+  const minutes = plan.reduce((t, a) => t + minutesOf(a), 0);
+  const head = h('div', 'today-head');
+  head.append(
+    h('h2', 'sect', 'Today'),
+    h('p', 'greet-sub', allDone ? 'Today’s session is done. The rest of the time is yours, and your pieces’.' : `${WORDS[n] ?? n} parts, about ${minutes} minutes.`)
+  );
   const go = h('div', 'today-go');
-  go.append(button(done ? 'Another session' : 'Start the session', 'btn primary big', () => app.go('#/session')));
+  const started = plan.some((a) => done.has(activityKey(a)));
+  go.append(button(allDone ? 'Another session' : started ? 'Resume the session' : 'Start the session', 'btn primary big', () => app.go('#/session')));
   // The piano, right where it's needed: before playing.
   const status = h('div', 'piano-status');
-  const drawStatus = (st: MidiStatus) => pianoStatus(app, st, status);
+  const drawStatus = (st: MidiStatus) => {
+    pianoStatus(app, st, status);
+    const on = st.state === 'ready' && st.devices.length > 0;
+    midiLed.className = `led${on ? ' good' : ''}`;
+    midiName.textContent = on ? st.devices[0] : st.state === 'unsupported' ? 'On-screen keys' : 'No piano';
+  };
   drawStatus(app.midi.status);
   const offMidi = app.midi.onChange(drawStatus);
   const offBus = app.bus.on((e) => {
+    if (!e.on) return;
+    torus.pulse(e.midi, e.velocity);
+    setDm(noteFig, `${nameOf(e.midi).replace('♯', '#').replace('♭', 'b')}${Math.floor(e.midi / 12) - 1}`);
+    setDm(velFig, String(e.velocity).padStart(3, '0'));
     const t = status.querySelector('.ps-text');
-    if (t && e.on && app.midi.connected && app.midi.status.state === 'ready') t.textContent = `${app.midi.status.devices[0]} connected · ${nameOf(e.midi)}`;
+    if (t && app.midi.connected && app.midi.status.state === 'ready') t.textContent = `${app.midi.status.devices[0]} connected · ${nameOf(e.midi)}`;
   });
   go.append(status);
-  section.append(steps, go);
+  section.append(head, tracker(plan, done), go);
   page.append(section);
+  void practised;
 
-  // --- Everything else, one column each ---
+  // --- The front panel: one key per part of the practice ---
   const tiles = h('section', 'tiles');
+  tiles.setAttribute('aria-label', 'Practice');
   const cur = currentLesson(p);
   const mastered = LESSONS.filter((l) => lessonDone(p, l)).length;
   const rec = cur ? p.lessons[cur.id] : undefined;
   tiles.append(
     tile(
       'Path',
-      cur ? `Lesson ${cur.number}` : 'Complete',
-      cur ? `${cur.title}${rec?.sessions.length ? ` · ${validatedDays(rec)} / ${MASTERY.days} days` : ''}` : `All ${LESSONS.length} lessons mastered.`,
+      `${pad2(mastered)}/${LESSONS.length}`,
+      cur ? `Lesson ${cur.number} · ${cur.title}${rec?.sessions.length ? ` · ${validatedDays(rec)} / ${MASTERY.days} days` : ''}` : `All ${LESSONS.length} lessons mastered.`,
       mastered / LESSONS.length,
       () => app.go('#/path'),
       'path'
@@ -143,8 +256,8 @@ export function renderHome(root: HTMLElement, app: App): () => void {
   const stage = piece ? p.pieces[piece.id]?.stage ?? 0 : 0;
   tiles.append(
     tile(
-      'Repertoire',
-      piece ? `Stage ${Math.min(stage + 1, PIECE_STAGES.length)} / ${PIECE_STAGES.length}` : 'Pick one',
+      'Pieces',
+      piece ? `${pad2(Math.min(stage + 1, PIECE_STAGES.length))}/${pad2(PIECE_STAGES.length)}` : `${PIECES.length}`,
       piece ? `${piece.title} · ${PIECE_STAGES[stage]?.label ?? 'learnt'}` : `${PIECES.length} pieces waiting for you.`,
       piece ? stage / PIECE_STAGES.length : 0,
       () => app.go(piece ? `#/piece/${piece.id}` : '#/library'),
@@ -152,10 +265,8 @@ export function renderHome(root: HTMLElement, app: App): () => void {
     )
   );
   const reached = Object.values(p.technique).filter((r) => r.reached).length;
-  tiles.append(tile('Technique', `${reached} / ${DRILLS.length}`, 'scales, arpeggios and chords at full tempo', reached / DRILLS.length, () => app.go('#/technique')));
-  tiles.append(
-    tile('Ear', `Level ${p.ear.level}`, EAR_LEVELS[p.ear.level - 1]?.title ?? '', (p.ear.level - 1) / EAR_LEVELS.length, () => app.go('#/ear'))
-  );
+  tiles.append(tile('Technique', `${pad2(reached)}/${DRILLS.length}`, 'Scales, arpeggios and chords at full tempo', reached / DRILLS.length, () => app.go('#/technique')));
+  tiles.append(tile('Ear', `${pad2(p.ear.level)}/${pad2(EAR_LEVELS.length)}`, `Level ${p.ear.level} · ${EAR_LEVELS[p.ear.level - 1]?.title ?? ''}`, (p.ear.level - 1) / EAR_LEVELS.length, () => app.go('#/ear')));
   page.append(tiles);
 
   // --- Quiet links ---
@@ -168,9 +279,28 @@ export function renderHome(root: HTMLElement, app: App): () => void {
   page.append(links);
 
   root.append(page);
+  const offTheme = app.onTheme(() => torus.refresh());
+
+  // A new player: the instrument powers on once, then the level test is one tap away.
+  let stopBoot: () => void = () => undefined;
+  let booted = true;
+  try {
+    booted = !!localStorage.getItem(BOOT_KEY);
+  } catch {
+    booted = true;
+  }
+  if (!p.onboarded && !booted && !reducedMotion()) {
+    stopBoot = bootSequence(app, () => {
+      torus.celebrate();
+      page.querySelector<HTMLButtonElement>('.hero .btn.primary')?.focus();
+    });
+  }
   return () => {
+    stopBoot();
     offMidi();
     offBus();
+    offTheme();
+    torus.destroy();
     page.remove();
   };
 }
