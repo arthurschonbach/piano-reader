@@ -720,20 +720,42 @@ button { touch-action: manipulation; user-select: none; -webkit-user-select: non
   .seq { gap: var(--s1); }
 }
 
-/* ================================================================ ear training */
+/* ================================================================ ear training: a phrase in hidden cells */
 
 .ear .page { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--s3); }
 .ear-count { margin: var(--s2) 0 0; }
-.ear-status { font-size: var(--t4); line-height: 1.25; margin: var(--s2) 0; min-height: 1.3em; max-width: 26ch; }
-.ear-dots { display: flex; gap: var(--s3); min-height: 18px; margin: var(--s2) 0; }
-.ear-dots .dot { width: 10px; height: 10px; border: 1px solid var(--ink-2); transition: background-color var(--fast) var(--ease); }
-.ear-dots .dot.on { background: var(--signal); border-color: var(--signal); box-shadow: var(--glow); }
+.ear-count .dm { font-size: 22px; }
+.ear-status { font-size: var(--t4); font-weight: 500; line-height: 1.25; margin: var(--s2) 0; min-height: 1.3em; max-width: 30ch; text-wrap: balance; }
+.ear-cells { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s2); margin: var(--s3) 0; }
+.cell {
+  display: grid; place-items: center; width: 64px; height: 64px;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2);
+  font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--muted);
+  transition: border-color var(--fast) var(--ease), color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+.cell-face { letter-spacing: 0.02em; }
+/* The note sounding now, while the phrase plays: lit, still hidden. */
+.cell.sounding { border-color: var(--signal); color: var(--signal); box-shadow: var(--glow); }
+.cell.good { border-color: color-mix(in srgb, var(--good) 60%, var(--line)); color: var(--good); }
+.cell.shown { border-color: var(--ink-2); color: var(--ink); }
+.ear-cells.glitch { animation: cells-glitch 120ms steps(3) 1; }
+@keyframes cells-glitch {
+  0% { transform: translateX(3px); filter: drop-shadow(2px 0 0 rgba(255, 40, 60, 0.8)) drop-shadow(-2px 0 0 rgba(40, 220, 255, 0.8)); }
+  50% { transform: translateX(-3px); }
+  100% { transform: none; filter: none; }
+}
+.ear-scope { width: 100%; max-width: 560px; }
+.ear-scope .scope { border: 1px solid var(--line); height: 44px; }
 .ear .feedback { min-height: 1.5em; font-size: var(--t3); }
+.ear .feedback[data-tone="good"] { color: var(--good); }
+.ear .feedback[data-tone="bad"] { color: var(--bad); }
 .ear-sheet { width: 100%; max-width: 560px; height: 150px; }
 .ear-sheet canvas { width: 100%; height: 150px; display: block; }
 .ear-names { font-size: var(--t1); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); min-height: 1.4em; }
 .ear .actions { width: 100%; max-width: 420px; }
-.ear.has-kbd .kbd-slot { position: sticky; bottom: 0; background: var(--bg); padding-top: var(--s2); }
+.ear .kbd-slot { position: sticky; bottom: 0; background: var(--bg); padding-top: var(--s2); }
+.ear .card.intro { text-align: left; max-width: 600px; }
+@media (max-width: 520px) { .cell { width: 52px; height: 52px; font-size: 17px; } }
 
 /* ================================================================ technique: a rack of drills with tempo meters */
 

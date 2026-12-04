@@ -7,12 +7,18 @@ import { mulberry32 } from '../core/random';
 import {
   dictationScore, EAR_DOWN, EAR_ITEMS, EAR_LEVELS, EAR_REVEAL_AFTER, EAR_UP, EarTry, makeDictation, nextEarLevel, type Dictation
 } from '../curriculum/ear';
-import { mountKeyboard } from '../input/keyboard';
+import { NoteBus } from '../input/bus';
+import { mountKeyboard, type KeyboardHandle } from '../input/keyboard';
 import { recordEar } from '../progress/store';
 import type { Hooks } from './activities';
 import type { App } from './app';
 import { button, h, keepAwake, resultCard, topBar } from './dom';
+import { dm, pad2, readout, reducedMotion, setDm } from './kit';
 import { nameOf } from './player';
+import { Scope } from './scope';
+
+/** Characters a hidden note cycles through as it decodes. */
+const SCRAMBLE = '▓▒░#%*';
 
 /** Beat length when playing a melody, and a chord. */
 const NOTE_MS = 650;
@@ -38,7 +44,17 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
   const release = keepAwake();
 
   const status = h('p', 'ear-status');
-  const dots = h('div', 'ear-dots');
+  // The phrase as hidden cells (▒), decoded one by one as the right notes are played.
+  const cells = h('div', 'ear-cells');
+  cells.setAttribute('role', 'list');
+  cells.setAttribute('aria-label', 'The phrase');
+  const countFig = dm('01/08');
+  // What is heard and what is played, on one trace: the phrase as it sounds, then your answer.
+  const heard = new NoteBus();
+  const scopeBox = h('div', 'ear-scope');
+  const scope = new Scope(scopeBox, heard);
+  const offEcho = app.bus.on((e) => heard.emit(e));
+  const offTheme = app.onTheme(() => scope.refresh());
   const feedback = h('p', 'feedback');
   feedback.setAttribute('aria-live', 'polite');
   const sheet = h('div', 'ear-sheet');
@@ -59,10 +75,80 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
   let timers: number[] = [];
   const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
 
-  const drawDots = () => {
-    dots.innerHTML = '';
+  /** Name shown once a cell is decoded: with its octave for a melody, the letter alone for a bass (any octave counts). */
+  const cellName = (d: Dictation, i: number) => {
+    const m = d.answer[i];
+    return d.level.kind === 'bass' ? nameOf(m) : `${nameOf(m)}${Math.floor(m / 12) - 1}`;
+  };
+  let shown = 0;
+  const buildCells = () => {
+    cells.innerHTML = '';
+    shown = 0;
     if (!current) return;
-    current.d.answer.forEach((_, i) => dots.append(h('span', `dot${i < current!.pos ? ' on' : ''}`)));
+    current.d.answer.forEach((_, i) => {
+      const c = h('span', 'cell');
+      c.setAttribute('role', 'listitem');
+      c.setAttribute('aria-label', `Note ${i + 1}: hidden`);
+      c.append(h('span', 'cell-face', '▒▒'));
+      cells.append(c);
+    });
+  };
+  /** Decode cell i: a few scrambled frames, then the note. */
+  const reveal = (i: number, tone: 'good' | 'shown') => {
+    const c = cells.children[i] as HTMLElement | undefined;
+    if (!c || !current) return;
+    const face = c.firstElementChild as HTMLElement;
+    const name = cellName(current.d, i);
+    c.className = `cell ${tone}`;
+    c.setAttribute('aria-label', `Note ${i + 1}: ${name}`);
+    if (reducedMotion()) {
+      face.textContent = name;
+      return;
+    }
+    let k = 0;
+    const step = () => {
+      if (++k > 3) {
+        face.textContent = name;
+        return;
+      }
+      face.textContent = SCRAMBLE[(Math.random() * SCRAMBLE.length) | 0].repeat(2);
+      window.setTimeout(step, 28);
+    };
+    step();
+  };
+  /** Back to hidden: a wrong note sends the phrase back to its start. */
+  const rehide = () => {
+    for (let i = 0; i < cells.children.length; i++) {
+      const c = cells.children[i] as HTMLElement;
+      c.className = 'cell';
+      c.setAttribute('aria-label', `Note ${i + 1}: hidden`);
+      (c.firstElementChild as HTMLElement).textContent = '▒▒';
+    }
+    shown = 0;
+    if (!reducedMotion()) {
+      cells.classList.remove('glitch');
+      void cells.offsetWidth;
+      cells.classList.add('glitch');
+    }
+  };
+  const drawDots = () => {
+    if (!current) return;
+    if (current.pos < shown) rehide();
+    while (shown < current.pos) reveal(shown++, 'good');
+  };
+  /** While the phrase sounds, each hidden cell lights with its note, and the trace follows the sound. */
+  const animateListen = (d: Dictation, beatMs: number, startIn = 120) => {
+    d.sound.forEach((ms, i) => {
+      later(startIn + i * beatMs, () => {
+        const c = cells.children[Math.min(i, cells.children.length - 1)] as HTMLElement | undefined;
+        c?.classList.add('sounding');
+        for (const m of ms) heard.emit({ midi: m, on: true, velocity: ms.length > 1 ? 60 : 90, time: performance.now() });
+      });
+      later(startIn + i * beatMs + beatMs * 0.85, () => {
+        (cells.children[Math.min(i, cells.children.length - 1)] as HTMLElement | undefined)?.classList.remove('sounding');
+        for (const m of ms) heard.emit({ midi: m, on: false, velocity: 0, time: performance.now() });
+      });
+    });
   };
   const firstHint = (d: Dictation) =>
     d.level.kind === 'bass' ? 'The first chord is always I: its bass is C.' : `First note: ${nameOf(d.answer[0])}.`;
@@ -71,7 +157,9 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
     // A C major chord first, so the ear knows where "home" is.
     const anchor = d.level.kind === 'bass' ? 0 : playBeats(app, [[48, 60, 64, 67]], 900);
     later(anchor + (anchor ? 250 : 0), () => {
-      const len = playBeats(app, d.sound, d.level.kind === 'bass' ? CHORD_MS : NOTE_MS);
+      const beatMs = d.level.kind === 'bass' ? CHORD_MS : NOTE_MS;
+      const len = playBeats(app, d.sound, beatMs);
+      animateListen(d, beatMs);
       busyUntil = performance.now() + len + 150;
       // Ask only once the piano is listening again.
       later(len + 160, () => {
@@ -103,8 +191,8 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
     names.textContent = '';
     feedback.textContent = '';
     feedback.dataset.tone = '';
-    page.querySelector('.ear-count')!.textContent = `Dictation ${item} / ${EAR_ITEMS}`;
-    drawDots();
+    setDm(countFig, `${pad2(item)}/${pad2(EAR_ITEMS)}`);
+    buildCells();
     drawButtons();
     play(current.d);
   };
@@ -114,9 +202,14 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
     if (ok && current.wrongs === 0) clean++;
     waitingNext = true;
     showAnswer(current.d);
+    // Given up: every cell decodes, in ink rather than green.
+    if (!ok) for (let i = shown; i < current.d.answer.length; i++) reveal(i, 'shown');
     status.textContent = ok ? (current.wrongs === 0 ? 'First time.' : 'Found it.') : 'Here’s the answer: listen to it while you read it.';
     if (!ok) later(300, () => {
-      if (current) busyUntil = performance.now() + playBeats(app, current.d.sound, current.d.level.kind === 'bass' ? CHORD_MS : NOTE_MS) + 150;
+      if (!current) return;
+      const beatMs = current.d.level.kind === 'bass' ? CHORD_MS : NOTE_MS;
+      busyUntil = performance.now() + playBeats(app, current.d.sound, beatMs) + 150;
+      animateListen(current.d, beatMs);
     });
     drawButtons();
   };
@@ -184,19 +277,23 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
     button('Start', 'btn primary big', () => {
       app.metronome.unlock();
       intro.remove();
-      page.append(h('p', 'ear-count', ''), status, dots, feedback, sheet, names, btns);
+      const count = h('p', 'ear-count');
+      count.append(readout('Dictation', countFig));
+      page.append(count, status, cells, scopeBox, feedback, sheet, names, btns);
       nextItem();
     })
   );
   page.append(intro);
 
   // ---------- input ----------
-  let unmountKbd: (() => void) | null = null;
-  if (!app.midi.connected) {
+  // Keys to play on without a piano; with one, a slim mirror of what it plays.
+  let unmountKbd: KeyboardHandle | null = null;
+  {
     const lo = level.kind === 'bass' ? 47 : 57;
-    unmountKbd = mountKeyboard(kbdSlot, app.bus, lo, lo + 19);
+    const mirror = app.midi.connected;
+    unmountKbd = mountKeyboard(kbdSlot, app.bus, lo, lo + 19, { mirror });
     view.append(kbdSlot);
-    view.classList.add('has-kbd');
+    view.classList.toggle('has-kbd', !mirror);
   }
   const offBus = app.bus.on((e) => {
     if (!e.on || finished || !current) return;
@@ -206,7 +303,7 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
     if (!fb) return;
     if (fb.kind === 'ok') {
       drawDots();
-      feedback.textContent = nameOf(e.midi);
+      feedback.textContent = cellName(current.d, fb.index);
       feedback.dataset.tone = 'good';
       if (fb.done) settle(true);
     } else {
@@ -223,6 +320,9 @@ export function renderEar(root: HTMLElement, app: App, hooks: Hooks): () => void
     for (const t of timers) window.clearTimeout(t);
     timers = [];
     offBus();
+    offEcho();
+    offTheme();
+    scope.destroy();
     unmountKbd?.();
     release();
     view.remove();
