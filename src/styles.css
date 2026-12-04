@@ -227,14 +227,14 @@ button { touch-action: manipulation; user-select: none; -webkit-user-select: non
 
 /* ================================================================ lists */
 
-.lessons, .pieces, .stages { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-.lesson, .piece, .pstage {
+.lessons, .pieces { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.lesson, .piece {
   display: flex; align-items: center; gap: var(--s4);
   padding: var(--s4) var(--s1); border-bottom: 1px solid var(--line);
   position: relative;
 }
-.lesson.current, .piece.current, .pstage.current { padding-left: var(--s4); background: color-mix(in srgb, var(--signal) 5%, transparent); }
-.lesson.current::before, .piece.current::before, .pstage.current::before {
+.lesson.current, .piece.current { padding-left: var(--s4); background: color-mix(in srgb, var(--signal) 5%, transparent); }
+.lesson.current::before, .piece.current::before {
   content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--signal); box-shadow: var(--glow);
 }
 .num {
@@ -565,32 +565,155 @@ button { touch-action: manipulation; user-select: none; -webkit-user-select: non
 .row-btns { display: flex; gap: var(--s2); margin-top: var(--s3); flex-wrap: wrap; }
 .cal-box { margin-top: var(--s3); font-size: var(--t3); min-height: 1.4em; }
 
-/* ================================================================ library */
+/* ================================================================ library: a dense browser, like a sample browser */
 
-.chips { display: flex; flex-wrap: wrap; gap: 0; margin: var(--s5) 0 var(--s2); border-bottom: 1px solid var(--line); }
+.chips { display: flex; flex-wrap: wrap; gap: 0; margin: var(--s4) 0 0; border-bottom: 1px solid var(--line); }
 .chip {
-  border: none; background: none; padding: 0 var(--s3); min-height: 40px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: var(--s2);
+  border: none; background: none; padding: 0 var(--s3); min-height: 44px; cursor: pointer;
   font-size: var(--t1); font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
   border-bottom: 2px solid transparent; margin-bottom: -1px; border-radius: 0;
   transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease);
 }
+.chip .chip-n { font-family: var(--dot); font-weight: 800; font-size: 15px; letter-spacing: 0.04em; opacity: 0.7; }
 .chip.on { color: var(--signal); border-bottom-color: var(--signal); }
+@media (hover: hover) { .chip:hover { color: var(--ink); } }
+
+/* One grid for the header and every row, so the columns line up. */
+.lib-head, .lib-row {
+  display: grid; grid-template-columns: 4ch minmax(0, 2.2fr) minmax(0, 1.1fr) 9ch minmax(0, 1.4fr) 15ch;
+  align-items: center; gap: 0 var(--s3); padding: 0 var(--s3);
+}
+.lib-head { min-height: 32px; color: var(--muted); font-size: var(--t1); letter-spacing: 0.16em; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+.lib-list { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+.lib-list:empty { display: none; }
+.lib-list .piece, .lib-list .piece.current { padding: 0; border: none; display: block; background: none; }
+.lib-list .piece.current::before { display: none; }
+.lib-row {
+  width: 100%; min-height: 48px; text-align: left; font: inherit; color: var(--ink);
+  background: none; border: none; border-top: 1px solid var(--hair); border-radius: 0; cursor: pointer;
+}
+.lib-list .piece:first-child .lib-row { border-top: none; }
+.lib-list .piece:nth-child(even) .lib-row { background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
+@media (hover: hover) { .lib-row:hover { background: var(--bg-2) !important; } }
+/* The selected row: lit like the cursor of a tracker. */
+.lib-row:focus-visible { outline: none; background: color-mix(in srgb, var(--signal) 10%, transparent) !important; box-shadow: inset 2px 0 0 var(--signal); }
+.lib-row:focus-visible .lib-n { color: var(--signal); }
+.lib-n { font-size: 16px; color: var(--muted); }
+.lib-title { min-width: 0; display: flex; flex-direction: column; }
+.lib-title .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--t2); }
+.lib-by { display: none; color: var(--muted); font-size: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-composer, .lib-tags { color: var(--muted); font-size: var(--t1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-tags { letter-spacing: 0.02em; }
+.lib-level { color: var(--muted); font-size: var(--t1); letter-spacing: 0.14em; text-transform: uppercase; }
+.lib-state { font-size: var(--t1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; text-align: right; }
+.lib-state.next { color: var(--signal); }
+.lib-state.done { color: var(--good); }
+.lib-state.next::before { content: '▸ '; }
+.lib-state.done::before { content: '■ '; }
+.piece.current .lib-row { box-shadow: inset 2px 0 0 var(--signal); }
+@media (max-width: 700px) {
+  .lib-head { display: none; }
+  .lib-row { grid-template-columns: 3ch minmax(0, 1fr) auto; grid-template-areas: 'n t lv' 'n t st'; row-gap: 2px; padding-top: var(--s2); padding-bottom: var(--s2); }
+  .lib-n { grid-area: n; }
+  .lib-title { grid-area: t; }
+  .lib-by { display: block; }
+  .lib-composer, .lib-tags { display: none; }
+  .lib-row .level, .lib-level { grid-area: lv; justify-self: end; }
+  .lib-state { grid-area: st; }
+}
+
 .badges { display: flex; flex-wrap: wrap; align-items: center; margin-top: var(--s2); font-size: var(--t2); color: var(--muted); }
 .badges > * + *::before { content: '·'; margin: 0 var(--s2); color: var(--line); }
 .level { display: inline-flex; align-items: center; gap: var(--s2); white-space: nowrap; color: var(--ink-2); }
-.level-dots { display: inline-flex; gap: 3px; }
+.level-dots { display: inline-flex; gap: 4px; }
 .level-dots i { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 16%, transparent); }
 .level-dots i.on { background: var(--signal); box-shadow: var(--glow); }
 .list-gap { height: var(--s6); }
-.current-note { font-size: var(--t3); color: var(--signal); }
 .tag { white-space: nowrap; }
 .wide-btn { width: 100%; margin-top: var(--s4); }
 .sheet { display: grid; gap: var(--s2); margin-top: var(--s4); }
 .sheet-line { width: 100%; display: block; }
 .import-msg:empty { display: none; }
-.import-msg { font-size: var(--t2); }
+.import-msg { font-size: var(--t2); margin: var(--s2) 0 0; }
 .import-msg[data-tone="bad"] { color: var(--bad); }
-.pieces.mine:empty { display: none; }
+
+/* The cartridge slot: a dark mouth with a lip, lit when a file hovers over it. */
+.slot {
+  position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--s1) var(--s4);
+  margin-top: var(--s4); padding: var(--s4); min-height: 76px; cursor: pointer;
+  border: 1px dashed var(--line); border-radius: var(--radius); color: var(--ink-2);
+  transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+.slot-mouth {
+  grid-row: span 2; width: 64px; height: 14px; border-radius: 1px;
+  background: var(--key-black); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--line), 0 -3px 0 -1px var(--bg-3);
+}
+.slot-label { color: var(--ink); }
+.slot-hint { font-size: var(--t2); color: var(--muted); }
+@media (hover: hover) { .slot:hover { border-color: var(--ink-2); } }
+.slot:focus-visible { outline: 1px dashed var(--signal); outline-offset: 3px; }
+.slot.over { border-style: solid; border-color: var(--signal); background: color-mix(in srgb, var(--signal) 7%, transparent); }
+.slot.over .slot-mouth { box-shadow: inset 0 0 8px color-mix(in srgb, var(--signal) 70%, transparent), 0 0 0 1px var(--signal); }
+.slot.busy .slot-label::after { content: ' · reading'; color: var(--signal); }
+
+/* ================================================================ piece page: a cartridge */
+
+.cart {
+  position: relative; border: 1px solid var(--line); background: var(--bg-2); border-radius: var(--radius);
+  padding: var(--s4) var(--s5) var(--s5);
+  /* The cartridge's grip: fine ridges down the right edge. */
+  background-image: repeating-linear-gradient(90deg, transparent 0 3px, var(--hair) 3px 4px);
+  background-size: 28px 100%; background-repeat: no-repeat; background-position: right top;
+}
+/* A notch in the top edge, where it slots into the instrument. */
+.cart::before {
+  content: ''; position: absolute; top: -1px; left: 50%; width: 72px; height: 6px; margin-left: -36px;
+  background: var(--bg); border: 1px solid var(--line); border-top: none;
+}
+.cart-label { display: flex; justify-content: space-between; color: var(--muted); padding-right: 32px; }
+.cart-no { color: var(--signal); }
+.cart .title { margin: var(--s4) 0 var(--s1); padding-right: 32px; }
+.cart-by { margin: 0; color: var(--ink-2); font-size: var(--t3); }
+.cart-specs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s6); margin: var(--s5) 0 var(--s3); padding: var(--s3) 0; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); }
+.cart-specs .readout .dm.l { font-size: 30px; }
+.cart-specs .readout .dm.ink { font-size: 22px; }
+.cart-specs .level-dots i { width: 8px; height: 8px; }
+.cart .sub { margin-top: var(--s3); font-size: var(--t2); color: var(--muted); }
+.cart-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); margin-top: var(--s4); }
+.cart-actions .note { margin: 0; flex: 1 1 100%; }
+.current-note { display: flex; align-items: center; gap: var(--s2); color: var(--ink-2); font-size: var(--t2); }
+
+/* The stages: five pads of a step sequencer, joined by a line. */
+.seq { border: none; list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s3); margin: var(--s4) 0 0; padding: 0; position: relative; }
+.seq::before { content: ''; position: absolute; left: 10%; right: 10%; top: 32px; height: 1px; background: var(--line); }
+.seq-step { display: flex; flex-direction: column; align-items: center; gap: var(--s2); position: relative; text-align: center; min-width: 0; }
+.pstage {
+  position: relative; width: 64px; height: 64px; display: grid; place-items: center; padding: 0;
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; color: var(--ink);
+  box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--ink) 6%, transparent);
+  transition: transform 60ms linear, box-shadow 60ms linear, border-color var(--fast) var(--ease);
+}
+.pstage:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--ink) 6%, transparent); }
+.pstage .pad-n { font-size: 24px; }
+.pstage .pad-led { position: absolute; top: 6px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.pstage .pad-mark { position: absolute; bottom: 4px; right: 6px; font-size: 10px; color: var(--muted); }
+.pstage.done { border-color: color-mix(in srgb, var(--good) 50%, var(--line)); }
+.pstage.done .pad-led { background: var(--good); box-shadow: 0 0 6px color-mix(in srgb, var(--good) 50%, transparent); }
+.pstage.done .pad-mark { color: var(--good); }
+.pstage.current { border-color: var(--signal); box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--signal) 25%, transparent), var(--glow); }
+.pstage.current .pad-led { background: var(--signal); box-shadow: var(--glow); }
+.pstage.current .pad-n, .pstage.current .pad-mark { color: var(--signal); }
+.pstage.ahead .pad-n { color: var(--muted); }
+@media (hover: hover) { .pstage:hover { border-color: var(--ink-2); } .pstage.current:hover { border-color: var(--signal); } }
+.pad-lbl { color: var(--ink-2); }
+.pad-sub { font-size: var(--t1); color: var(--muted); min-height: 1.4em; }
+.seq-now { margin: var(--s4) 0 0; font-size: var(--t2); color: var(--ink-2); }
+@media (max-width: 520px) {
+  .pstage { width: 52px; height: 52px; }
+  .seq::before { top: 26px; }
+  .seq { gap: var(--s1); }
+}
 
 /* ================================================================ ear training */
 

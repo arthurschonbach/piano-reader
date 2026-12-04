@@ -314,7 +314,7 @@ const startExercise = async (page: Page) => {
   await page.goto('http://localhost:5199/#/piece/hymne-joie');
   await page.waitForSelector('.stages');
   ok((await page.locator('.pstage').count()) === 5, 'piece page lists 5 stages');
-  await page.click('.pstage.current >> text=Practise');
+  await page.click('.pstage.current');
   await startExercise(page);
   ok((await page.getAttribute('.ex', 'data-mode')) === 'wait', 'stage 1 is in wait mode');
   await playWait(page);
@@ -328,10 +328,17 @@ const startExercise = async (page: Page) => {
   await page.waitForSelector('.chips');
   const all = await page.locator('.pieces .piece').count();
   ok(all >= 15, `library lists ${all} pieces`);
+  await page.locator('.lib-list:not(.mine) .lib-row').first().focus();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => location.hash === '#/piece/hymne-joie');
+  ok(true, 'library: arrow keys move along the rows, Enter opens');
+  await page.goto('http://localhost:5199/#/library');
+  await page.waitForSelector('.chips');
   await page.click('.chip >> text=/Advanced/');
   ok((await page.locator('.pieces .piece').count()) < all, 'level filter narrows the list');
   await page.click('.chip >> text=/All/');
-  await page.click('.piece:has-text("Minuet in G") >> text=Open');
+  await page.click('.lib-row:has(.t:text-is("Minuet in G"))');
   await page.waitForSelector('.sheet-line');
   ok((await page.locator('.sheet-line').count()) >= 4, 'piece page shows the full score in lines');
   await page.click('text=Make it my current piece');
@@ -401,7 +408,7 @@ const startExercise = async (page: Page) => {
     return { bars: p.imported.measures.length, staves: p.imported.staves, top: p.imported.measures.map((m) => m.notes.filter((n) => n.staff === 0).map((n) => n.midi).join(' ')) };
   })()`)) as { bars: number; staves: number; top: string[] };
   ok(stored.staves === 2 && stored.bars === 5 && stored.top[3] === '79', `import: repeat written out with its 1st and 2nd endings (${JSON.stringify(stored)})`);
-  await page.locator('.pstage').nth(2).locator('.btn').click();
+  await page.locator('.pstage').nth(2).click();
   await page.waitForSelector('.intro');
   await startExercise(page);
   const first = (await page.getAttribute('.ex', 'data-expected'))!.split(',').map(Number).sort((a, b) => a - b).join(',');
