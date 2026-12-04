@@ -6,7 +6,7 @@ import { importedPieces, PIECES, PIECE_STAGES, pieceById, pieceScore, pieceTags,
 import { deleteImport, importFile } from '../progress/imports';
 import type { App } from './app';
 import { button, h, iconButton, topBar } from './dom';
-import { dm, led, pad2, readout } from './kit';
+import { arrowNav, dm, led, pad2, readout } from './kit';
 
 export const LEVEL_NAMES = ['', 'Beginner', 'Easy', 'Medium', 'Intermediate', 'Advanced'];
 
@@ -58,20 +58,6 @@ export function pieceRow(app: App, pc: Piece, n: number): HTMLElement {
   row.append(dm(pad2(n), 'ink lib-n'), title, h('span', 'lib-composer', composerOf(pc)), pc.imported ? h('span', 'lib-level', 'own') : levelBadge(pc.level), tags, state);
   li.append(row);
   return li;
-}
-
-/** Arrow keys move along the rows, Enter opens: like a sample browser. */
-function arrowNav(list: HTMLElement, selector: string, keys: [string, string] = ['ArrowUp', 'ArrowDown']): void {
-  list.addEventListener('keydown', (e) => {
-    if (e.key !== keys[0] && e.key !== keys[1] && e.key !== 'Home' && e.key !== 'End') return;
-    const items = [...list.querySelectorAll<HTMLElement>(selector)];
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    if (i < 0) return;
-    e.preventDefault();
-    const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, i + (e.key === keys[1] ? 1 : -1)));
-    items[next].focus();
-    items[next].scrollIntoView({ block: 'nearest' });
-  });
 }
 
 function listHead(): HTMLElement {

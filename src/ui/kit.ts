@@ -47,3 +47,17 @@ export function syncSwitch(b: HTMLElement, on: boolean): void {
 const motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 /** Read live (the setting can change while the app is open), from one shared query. */
 export const reducedMotion = (): boolean => !!motionQuery?.matches;
+
+/** Arrow keys move along the rows, Enter opens: like a sample browser. */
+export function arrowNav(list: HTMLElement, selector: string, keys: [string, string] = ['ArrowUp', 'ArrowDown']): void {
+  list.addEventListener('keydown', (e) => {
+    if (e.key !== keys[0] && e.key !== keys[1] && e.key !== 'Home' && e.key !== 'End') return;
+    const items = [...list.querySelectorAll<HTMLElement>(selector)];
+    const i = items.indexOf(document.activeElement as HTMLElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, i + (e.key === keys[1] ? 1 : -1)));
+    items[next].focus();
+    items[next].scrollIntoView({ block: 'nearest' });
+  });
+}

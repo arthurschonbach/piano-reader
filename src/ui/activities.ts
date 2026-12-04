@@ -323,6 +323,7 @@ export function playDrill(root: HTMLElement, app: App, drill: Drill, hooks: Hook
     title: `Technique · ${drill.title}`,
     score,
     mode: 'rhythm',
+    pendulum: true,
     bpm,
     targetBpm: bpm,
     intro: { heading: drill.title, paragraphs: [drill.desc, ...drill.tips], setup: drill.setup, criteria },

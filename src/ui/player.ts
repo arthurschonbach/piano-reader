@@ -11,7 +11,7 @@ import type { NoteAttempt, SessionMetrics } from '../progress/store';
 import type { App } from './app';
 import { button, h, iconButton, keepAwake, percent, reconnectButton, themeButton } from './dom';
 import { Fx } from './fx';
-import { dm, led, pad2, readout, setDm, syncSwitch } from './kit';
+import { dm, led, pad2, readout, reducedMotion, setDm, syncSwitch } from './kit';
 import { Scope } from './scope';
 
 export const nameOf = (midi: number): string => noteName(spellOfMidi(midi));
@@ -91,6 +91,8 @@ export interface PlayConfig {
   melodyStaff?: number;
   /** Look-ahead: beats hidden in front of the cursor. Less than this during play = not counted. */
   mask?: number;
+  /** Technique drills: a swinging metronome next to the tempo. */
+  pendulum?: boolean;
   onFinish: (o: Outcome, show: (card: HTMLElement) => void, restart: () => void) => void;
   onExit: () => void;
 }
@@ -226,6 +228,15 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
   const beatLed = led('beat');
   const bpmRo = readout('Bpm', bpmFig);
   bpmRo.append(beatLed);
+  // A metronome's arm: it reaches each side on a beat, like the real one ticks at the ends.
+  let arm: SVGLineElement | null = null;
+  if (cfg.pendulum && !reducedMotion()) {
+    const pend = h('span', 'pendulum');
+    pend.setAttribute('aria-hidden', 'true');
+    pend.innerHTML = '<svg viewBox="-14 -2 28 20" width="36" height="26"><path d="M-11 6 A 13 13 0 0 1 11 6" class="pend-arc"/><line x1="0" y1="16" x2="0" y2="1" class="pend-arm"/><circle cx="0" cy="16" r="1.6" class="pend-pivot"/></svg>';
+    arm = pend.querySelector('line');
+    bpmRo.append(pend);
+  }
   bpmRo.hidden = mode !== 'rhythm';
   barNow.append(readout('Bar', barFig));
   bar.append(h('div', 'tb-title', cfg.title), barNow, readout('Note', noteFig, 'ro-count'), bpmRo, source, count);
@@ -772,6 +783,7 @@ export function mountPlayer(root: HTMLElement, app: App, cfg: PlayConfig): () =>
         beatOn = lit;
         beatLed.classList.toggle('on', lit);
       }
+      if (arm) arm.setAttribute('transform', `rotate(${(28 * Math.cos(Math.PI * viewBeat)).toFixed(1)} 0 16)`);
       // The start is set a hair after the count-in bar: don't show a fifth beat.
       const left = Math.ceil(-viewBeat - 0.2);
       setCountIn(left > 0 ? String(left) : '');

@@ -410,6 +410,11 @@ button { touch-action: manipulation; user-select: none; -webkit-user-select: non
 .readout > .lbl-ss { color: var(--muted); }
 .readout .dm { font-size: 20px; }
 /* Kept for screen readers and tests; the display shows it in dot matrix. */
+.pendulum { display: inline-flex; }
+.pendulum svg { display: block; overflow: visible; }
+.pend-arc { fill: none; stroke: var(--line); stroke-width: 1; }
+.pend-arm { stroke: var(--signal); stroke-width: 1.5; stroke-linecap: square; }
+.pend-pivot { fill: var(--ink-2); }
 .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .readout[hidden] { display: none; }
 .bar-now { display: inline-flex; }
@@ -730,10 +735,54 @@ button { touch-action: manipulation; user-select: none; -webkit-user-select: non
 .ear .actions { width: 100%; max-width: 420px; }
 .ear.has-kbd .kbd-slot { position: sticky; bottom: 0; background: var(--bg); padding-top: var(--s2); }
 
-/* ================================================================ technique */
+/* ================================================================ technique: a rack of drills with tempo meters */
 
-.tempo-bar { height: 4px; background: var(--bg-3); margin-top: var(--s3); overflow: hidden; max-width: 260px; }
-.tempo-bar > span { display: block; height: 100%; background: var(--signal); box-shadow: var(--glow); }
+.tech-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--s3); }
+.tech-head .readout .dm { font-size: 26px; }
+.drills .piece { padding: 0; border: none; display: block; background: none; }
+.drills .piece::before { display: none; }
+.drill-row {
+  display: grid; grid-template-columns: 4ch minmax(0, 1.5fr) auto minmax(0, 1.25fr); align-items: center; gap: var(--s2) var(--s4);
+  width: 100%; min-height: 64px; padding: var(--s3); text-align: left; font: inherit; color: var(--ink);
+  background: none; border: none; border-top: 1px solid var(--hair); border-radius: 0; cursor: pointer;
+}
+.drills .piece:first-child .drill-row { border-top: none; }
+.drills .piece:nth-child(even) .drill-row { background: color-mix(in srgb, var(--ink) 2.5%, transparent); }
+@media (hover: hover) { .drill-row:hover { background: var(--bg-2) !important; } }
+.drill-row:focus-visible { outline: none; background: color-mix(in srgb, var(--signal) 10%, transparent) !important; box-shadow: inset 2px 0 0 var(--signal); }
+.drill-row:focus-visible .lib-n { color: var(--signal); }
+.drills .piece.current .drill-row { box-shadow: inset 2px 0 0 var(--signal); }
+.drill-title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.drill-title .t { font-size: var(--t2); }
+.drill-title .d { font-size: var(--t1); color: var(--muted); line-height: 1.45; }
+.drill-tempo { display: inline-flex; align-items: center; gap: var(--s2); white-space: nowrap; }
+.drill-tempo .dm { font-size: 20px; }
+.drill-tempo .dm.goal { color: var(--muted); }
+.drill-arrow { color: var(--muted); }
+.drill-meta { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.drill-state { font-size: var(--t1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); min-height: 1.2em; }
+.drill-state.next { color: var(--signal); }
+.drill-state.done { color: var(--good); }
+.drill-state.next::before { content: '▸ '; }
+.drill-state.done::before { content: '■ '; }
+
+/* The tempo meter: one cell per clean run, from the starting tempo to the goal. */
+.bpm-meter { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: 10px; }
+.bpm-meter i { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.bpm-meter i.on { background: var(--signal); box-shadow: 0 0 4px color-mix(in srgb, var(--signal) 45%, transparent); }
+.bpm-meter i.now { box-shadow: inset 0 0 0 1px var(--signal); }
+.bpm-meter i.best { box-shadow: inset 0 -2px 0 var(--ink-2); }
+.bpm-meter.reached i.on { background: var(--good); box-shadow: none; }
+:root[data-theme="light"] .bpm-meter i.on { box-shadow: none; }
+
+@media (max-width: 700px) {
+  .drill-row { grid-template-columns: 3ch minmax(0, 1fr) auto; grid-template-areas: 'n t tempo' 'n meta meta'; }
+  .drill-row > .lib-n { grid-area: n; align-self: start; }
+  .drill-title { grid-area: t; }
+  .drill-tempo { grid-area: tempo; align-self: start; }
+  .drill-meta { grid-area: meta; }
+  .drill-title .d { display: none; }
+}
 
 /* ================================================================ home: an instrument's front panel */
 
