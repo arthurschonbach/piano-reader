@@ -602,7 +602,40 @@ button { touch-action: manipulation; user-select: none; -webkit-user-select: non
 .seg .btn.on { color: var(--on-signal); background: var(--signal); }
 .code { width: 100%; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); padding: var(--s3); font-family: var(--mono); font-size: var(--t2); margin-top: var(--s3); }
 .row-btns { display: flex; gap: var(--s2); margin-top: var(--s3); flex-wrap: wrap; }
-.cal-box { margin-top: var(--s3); font-size: var(--t3); min-height: 1.4em; }
+.cal-box { margin-top: var(--s4); }
+.cal-box:empty { display: none; }
+.seg .btn { gap: var(--s2); }
+.theme-chip { width: 14px; height: 14px; border: 1px solid var(--line); flex: none; }
+.theme-chip.dark { background: linear-gradient(135deg, #0d0c0a 60%, #ffb340 60%); }
+.theme-chip.light { background: linear-gradient(135deg, #f2ecdf 60%, #a65800 60%); }
+.theme-chip.auto { background: linear-gradient(135deg, #0d0c0a 50%, #f2ecdf 50%); }
+
+/* Latency calibration, as a run you can watch. */
+.cal-run { border: 1px solid var(--line); background: var(--bg-2); padding: var(--s4); display: grid; gap: var(--s4); }
+.cal-steps { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.cal-pad {
+  display: grid; place-items: center; aspect-ratio: 1; max-height: 44px; border: 1px solid var(--line); border-radius: var(--radius);
+  font-family: var(--dot); font-weight: 800; font-size: 15px; color: var(--muted); background: var(--bg);
+}
+.cal-pad.lead { border-style: dashed; }
+.cal-pad.past { color: var(--ink-2); }
+.cal-pad.now { border-color: var(--signal); color: var(--signal); }
+.cal-pad.flash { background: var(--signal); color: var(--on-signal); box-shadow: var(--glow); }
+.cal-pad.hit { border-color: var(--good); box-shadow: inset 0 -3px 0 var(--good); }
+.cal-axis { position: relative; height: 72px; margin: 0 var(--s4); }
+.cal-axis::before { content: ''; position: absolute; left: 0; right: 0; top: 36px; height: 1px; background: var(--line); }
+.cal-tick { position: absolute; top: 46px; transform: translateX(-50%); font-size: var(--t1); color: var(--muted); font-variant-numeric: tabular-nums; }
+.cal-tick::before { content: ''; position: absolute; left: 50%; top: -14px; width: 1px; height: 8px; background: var(--line); }
+.cal-tick.zero { color: var(--ink-2); }
+.cal-tick.zero::before { top: -26px; height: 20px; background: var(--ink-2); }
+.cal-hit { position: absolute; top: 18px; width: 2px; height: 18px; margin-left: -1px; background: var(--signal); box-shadow: var(--glow); opacity: 0.85; }
+.cal-gaps { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); font-size: var(--t2); color: var(--signal); font-variant-numeric: tabular-nums; min-height: 1.5em; }
+.cal-gaps:empty { display: none; }
+.cal-gap-n { color: var(--muted); font-size: var(--t1); margin-right: var(--s1); }
+.cal-median { position: absolute; top: 18px; bottom: 18px; width: 3px; margin-left: -1.5px; background: var(--good); }
+.cal-readout { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s6); align-items: center; }
+.cal-readout .dm { font-size: 26px; }
+.cal-msg { margin: 0; font-size: var(--t2); color: var(--ink-2); }
 
 /* ================================================================ library: a dense browser, like a sample browser */
 

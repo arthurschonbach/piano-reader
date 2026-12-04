@@ -15,7 +15,7 @@ import { renderEar } from './ear';
 import type { App } from './app';
 import { button, h, percent, resultCard, topBar } from './dom';
 import { mountPlayer, nameOct } from './player';
-import { braille, dm, pad2, readout } from './kit';
+import { braille, dm, pad2, readout, setDm } from './kit';
 import { AsciiTorus } from './ascii';
 import { activityKey, doneToday, markDone } from './session-log';
 
@@ -368,7 +368,7 @@ export function renderProgress(root: HTMLElement, app: App): () => void {
 export function renderSettings(root: HTMLElement, app: App): () => void {
   const view = h('div', 'subpage');
   view.append(topBar(app, 'Settings', () => app.go('#/')));
-  const page = h('div', 'page');
+  const page = h('div', 'page settings');
   page.append(h('h1', 'title', 'Settings'));
   let stopCal: (() => void) | null = null;
 
@@ -379,10 +379,12 @@ export function renderSettings(root: HTMLElement, app: App): () => void {
   const drawSeg = () => {
     seg.innerHTML = '';
     for (const [v, l] of choices) {
-      const b = button(l, `btn${app.settings.theme === v ? ' on' : ''}`, () => {
+      const b = button('', `btn${app.settings.theme === v ? ' on' : ''}`, () => {
         app.setSettings({ ...app.settings, theme: v });
         drawSeg();
       });
+      // A swatch of each theme's paper and signal, next to its name.
+      b.append(h('span', `theme-chip ${v}`), document.createTextNode(l));
       b.setAttribute('aria-pressed', String(app.settings.theme === v));
       seg.append(b);
     }
@@ -422,7 +424,7 @@ export function renderSettings(root: HTMLElement, app: App): () => void {
   });
   const btns = h('div', 'row-btns');
   btns.append(testBtn, calBtn);
-  page.append(latText, h('p', 'hint', 'Check the sound first. To calibrate: 4 lead-in clicks, then play any key on the piano together with each of the next 8 clicks.'), btns, soundMsg, calBox);
+  page.append(latText, h('p', 'hint', 'Check the sound first. To calibrate: four clicks to count in, then play any key on the piano together with each of the next eight. Needs the piano connected.'), btns, soundMsg, calBox);
 
   // Transfer.
   page.append(h('h2', 'sect', 'Move my progress'));
@@ -475,10 +477,19 @@ export function renderSettings(root: HTMLElement, app: App): () => void {
   };
 }
 
-/** Clicks at 80 bpm; the median gap between click and key is the latency. */
+/** How far a key may land from its click and still count (ms). */
+const CAL_WINDOW = 350;
+
+/**
+ * Clicks at 80 bpm; the median gap between click and key is the latency.
+ * Shown as it happens: twelve pads light with the clicks (four to count in,
+ * eight to play on), each key lands on a time line at its gap in ms, and
+ * the median is marked once the run is over.
+ */
 function calibrate(app: App, box: HTMLElement, done: (ms: number | null) => void): () => void {
   // One shared audio context: iOS limits how many a page may open.
   const metro = app.metronome;
+  box.innerHTML = '';
   if (!metro.unlock()) {
     box.textContent = 'Sound isn’t available on this device.';
     done(null);
@@ -492,28 +503,98 @@ function calibrate(app: App, box: HTMLElement, done: (ms: number | null) => void
     metro.click(t, b === -4 || b === 0);
     if (b >= 0) clickTimes.push(t);
   }
+
+  // --- The run, drawn ---
+  const run = h('div', 'cal-run');
+  const pads = h('div', 'cal-steps');
+  pads.setAttribute('aria-hidden', 'true');
+  const padEls: HTMLElement[] = [];
+  for (let b = -4; b < 8; b++) {
+    const pad = h('span', `cal-pad${b < 0 ? ' lead' : ''}`, String(b < 0 ? b + 5 : b + 1));
+    padEls.push(pad);
+    pads.append(pad);
+  }
+  const axis = h('div', 'cal-axis');
+  axis.setAttribute('role', 'img');
+  axis.setAttribute('aria-label', 'Each key, placed by how long after its click it arrived');
+  for (const ms of [-300, -200, -100, 0, 100, 200, 300]) {
+    const t = h('span', `cal-tick${ms === 0 ? ' zero' : ''}`, ms > 0 ? `+${ms}` : String(ms));
+    t.style.left = `${((ms + CAL_WINDOW) / (2 * CAL_WINDOW)) * 100}%`;
+    axis.append(t);
+  }
+  const hitsFig = dm('0/8');
+  const latFig = dm('----');
+  const ro = h('div', 'cal-readout');
+  const lat = readout('Latency', latFig);
+  lat.append(h('span', 'lbl-ss', 'ms'));
+  ro.append(readout('Keys', hitsFig), lat);
+  const msg = h('p', 'cal-msg', 'Listen: four clicks to count in, then play any key on each of the next eight.');
+  msg.setAttribute('aria-live', 'polite');
+  // Every key's gap, in order: the marks above, as figures.
+  const list = h('div', 'cal-gaps');
+  run.append(pads, axis, list, ro, msg);
+  box.append(run);
+  const pos = (ms: number) => `${((Math.max(-CAL_WINDOW, Math.min(CAL_WINDOW, ms)) + CAL_WINDOW) / (2 * CAL_WINDOW)) * 100}%`;
+  const fmt = (ms: number) => `${ms >= 0 ? '+' : '−'}${String(Math.abs(Math.round(ms))).padStart(3, '0')}`;
+
   const gaps: number[] = [];
-  box.textContent = 'Listen… play on each click after the first 4.';
   const off = app.bus.on((e) => {
     if (!e.on) return;
     const near = clickTimes.reduce((a, t) => (Math.abs(t - e.time) < Math.abs(a - e.time) ? t : a), Infinity);
-    if (Math.abs(near - e.time) < 350) gaps.push(e.time - near);
-    box.textContent = `${gaps.length} / 8`;
+    if (Math.abs(near - e.time) >= CAL_WINDOW) return;
+    const gap = e.time - near;
+    gaps.push(gap);
+    setDm(hitsFig, `${Math.min(gaps.length, 8)}/8`);
+    // A mark on the line (keys bunch up, so no label there), and the figure in the list below.
+    const mark = h('span', 'cal-hit');
+    mark.style.left = pos(gap);
+    mark.title = `${fmt(gap)} ms`;
+    axis.append(mark);
+    const fig = h('span', 'cal-gap');
+    fig.append(h('span', 'cal-gap-n', String(gaps.length)), document.createTextNode(fmt(gap)));
+    list.append(fig);
+    padEls[4 + clickTimes.indexOf(near)]?.classList.add('hit');
   });
+
+  // The pads follow the clicks: the current one flashes, the past ones stay dimly lit.
+  let raf = 0;
+  let lastIdx = -1;
+  const frame = () => {
+    const now = performance.now();
+    const idx = Math.floor((now - (t0 - 4 * spb)) / spb);
+    const flash = (now - (t0 - 4 * spb)) % spb < 140;
+    if (idx !== lastIdx && idx >= 0 && idx < padEls.length) {
+      padEls[lastIdx]?.classList.remove('now');
+      padEls[idx].classList.add('now', 'past');
+      lastIdx = idx;
+    }
+    padEls[lastIdx]?.classList.toggle('flash', flash);
+    if (idx < padEls.length + 1) raf = requestAnimationFrame(frame);
+    else padEls[lastIdx]?.classList.remove('now', 'flash');
+  };
+  raf = requestAnimationFrame(frame);
+
   const timer = window.setTimeout(() => {
     off();
+    cancelAnimationFrame(raf);
+    padEls.forEach((p) => p.classList.remove('now', 'flash'));
     if (gaps.length < 5) {
-      box.textContent = 'Not enough notes caught. If you can’t hear the clicks, use “Test the sound”.';
+      msg.textContent = 'Not enough keys caught. If you can’t hear the clicks, use “Test the sound”.';
       done(null);
       return;
     }
     const s = [...gaps].sort((a, b) => a - b);
     const med = s[s.length >> 1];
-    box.textContent = `Measured latency: ${Math.round(med)} ms.`;
+    setDm(latFig, fmt(med));
+    const m = h('span', 'cal-median');
+    m.style.left = pos(med);
+    axis.append(m);
+    msg.textContent = `Measured latency: ${Math.round(med)} ms. It is taken off every key before your rhythm is judged.`;
     done(med);
   }, t0 + 8 * spb + 600 - performance.now());
   return () => {
     window.clearTimeout(timer);
+    cancelAnimationFrame(raf);
     off();
   };
 }
